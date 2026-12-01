@@ -10,7 +10,26 @@
     "initial_password_hint": "If left blank, one is generated automatically and shown once. If you type one, they'll still be asked to change it on first login (10 characters minimum).",
     "reset_password": "Reset password",
     "reset_password_prompt": "New password (10 characters minimum):",
-    "reset_password_ok": "Password updated."
+    "reset_password_ok": "Password updated.",
+    "confirm_deactivate_title": "Deactivate {name}?",
+    "confirm_deactivate_ok": "Deactivate",
+    "confirm_deactivate_producer": "They will no longer receive new referrals. Referrals already assigned to them stay as they are. You can reactivate them at any time.",
+    "confirm_deactivate_clinic": "All staff of this clinic will lose access immediately and won't be able to register referrals. You can reactivate it at any time.",
+    "confirm_deactivate_user": "This person will lose access immediately. You can reactivate them at any time.",
+    "reset_password_title": "Reset password for {name}",
+    "new_password_label": "New password",
+    "new_password_hint": "At least 10 characters. They will be asked to change it when they sign in.",
+    "password_too_short": "The password must be at least 10 characters.",
+    "close": "Close",
+    "search": "Search by name or email",
+    "edit": "Edit",
+    "edit_title": "Edit {name}",
+    "saved_ok": "Changes saved.",
+    "invite_sent_note": "We sent {email} an invitation to create their password (the link expires in 72 hours).",
+    "send_reset_link": "Send link by email",
+    "reset_link_hint": "They get a link to choose a new password (expires in 2 hours).",
+    "reset_link_sent": "We sent the link to {email}.",
+    "reset_manual_hint": "Or set a new password manually and share it yourself:"
   },
   "auth": {
     "login_title": "Sign in",
@@ -26,7 +45,16 @@
     "new_password": "New password",
     "confirm_password": "Repeat the new password",
     "change_password_submit": "Save password",
-    "passwords_do_not_match": "Passwords do not match."
+    "passwords_do_not_match": "Passwords do not match.",
+    "activate_title": "Create your password",
+    "reset_title": "Choose your new password",
+    "activate_hint": "Use at least 10 characters. Then sign in with your email and this password.",
+    "activate_submit": "Save password",
+    "activate_invalid_title": "This link no longer works",
+    "activate_invalid_hint": "It may have been used already or expired. Ask your administrator to send a new one.",
+    "activate_done_title": "Done, your password is set",
+    "activate_done_hint": "Now sign in with your email and the password you just created.",
+    "go_login": "Go to sign in"
   },
   "status": {
     "nuevo": "New",
@@ -80,7 +108,15 @@
     "file_too_large": "The file is too large (2 MB max).",
     "invalid_file": "Could not read the file. Make sure it is a valid Excel (.xlsx) file.",
     "too_many_rows": "The file has too many rows (500 max).",
-    "no_rows": "The file has no rows to process."
+    "no_rows": "The file has no rows to process.",
+    "report_too_large": "The report has too many rows. Narrow the dates or filters.",
+    "producer_has_user": "This producer already has a login.",
+    "token_invalid": "The link is no longer valid. Ask for a new one.",
+    "email_not_configured": "Email sending is not configured yet.",
+    "email_send_failed": "The email could not be sent. Try again or set the password manually.",
+    "user_inactive": "The user is deactivated.",
+    "invalid_zip": "The ZIP code is not valid.",
+    "invalid_state": "The state is not valid."
   },
   "clinic": {
     "nav": {
@@ -90,7 +126,7 @@
     },
     "form": {
       "title": "Register patient",
-      "hint": "We only need 3 details.",
+      "hint": "Patient contact details.",
       "first_name": "First name",
       "last_name": "Last name",
       "phone": "Phone",
@@ -104,7 +140,14 @@
       "register_another": "Register another",
       "view_referrals": "View my referrals",
       "required": "Required",
-      "invalid_phone": "Enter a 10-digit phone number."
+      "invalid_phone": "Enter a 10-digit phone number.",
+      "address_line1": "Address",
+      "address_line1_placeholder": "Street and number",
+      "address_line2": "Apt, suite or unit (optional)",
+      "city": "City",
+      "state": "State",
+      "zip": "ZIP code",
+      "invalid_zip": "Enter a 5-digit ZIP code."
     },
     "list": {
       "title": "My referrals",
@@ -122,7 +165,8 @@
       "page_of": "Page {page} of {pages}",
       "prev": "Previous",
       "next": "Next",
-      "load_error": "The list could not be loaded."
+      "load_error": "The list could not be loaded.",
+      "registered_by": "Registered by"
     },
     "detail": {
       "title": "Referral {ref_code}",
@@ -133,7 +177,8 @@
       "registered_on": "Registered on",
       "closed_on": "Closed on",
       "enrollment": "Enrollment",
-      "waiting": "Awaiting outcome"
+      "waiting": "Awaiting outcome",
+      "address": "Address"
     }
   },
   "master": {
@@ -211,7 +256,10 @@
       "view": "View",
       "page_of": "Page {page} of {pages}",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "download": "Download Excel",
+      "download_hint": "Downloads the referrals matching the applied filters (not the name search).",
+      "registered_by": "Registered by"
     },
     "detail": {
       "title": "Referral {ref_code}",
@@ -242,7 +290,8 @@
       "reason_label": "Reason: {reason}",
       "role_clinica": "clinic",
       "role_maestro": "master",
-      "role_productor": "producer"
+      "role_productor": "producer",
+      "address": "Address"
     },
     "events": {
       "creado": "Created",
@@ -325,7 +374,18 @@
       "status_created": "Created",
       "status_error": "Error",
       "summary": "{created} created, {errors} with errors out of {total} rows.",
-      "no_file": "Choose a .xlsx file first."
+      "no_file": "Choose a .xlsx file first.",
+      "create_access": "Create login",
+      "access_title": "Create login for {name}",
+      "access_email": "Login email",
+      "access_hint": "They will sign in with this email and must change the password on first sign-in.",
+      "access_submit": "Create login",
+      "access_created": "Login created.",
+      "remove_access": "Remove access",
+      "give_access": "Restore access",
+      "access_off": "No access",
+      "confirm_remove_access": "They will not be able to sign in until you restore access. Their referrals and producer status do not change.",
+      "access_menu": "Access"
     },
     "clinics": {
       "title": "Clinics",
@@ -352,7 +412,7 @@
       "open": "View staff",
       "back_to_list": "Back to clinics",
       "users_title": "Staff with access",
-      "users_hint": "Several people can have their own account; they all see the same referrals for this clinic.",
+      "users_hint": "Each person has their own user. Admins see all of the clinic's referrals; staff only see the ones they registered.",
       "users_empty": "This clinic has no users yet.",
       "user_col_name": "Name",
       "user_col_email": "Email",
@@ -370,7 +430,10 @@
       "role_admin": "Administrator",
       "role_staff": "Staff",
       "make_admin": "Make administrator",
-      "remove_admin": "Remove administrator"
+      "remove_admin": "Remove administrator",
+      "bulk_title": "Bulk upload",
+      "bulk_hint": "Upload an Excel file (.xlsx) to create several clinics at once, each with its admin. Up to 500 rows per file.",
+      "bulk_created_note": "{name}: sign-in {email}, temporary password {password}"
     },
     "masters": {
       "title": "Masters",
@@ -399,13 +462,37 @@
       "make_super_admin": "Make master administrator",
       "remove_super_admin": "Remove master administrator",
       "empty": "No other masters yet."
+    },
+    "report": {
+      "sheet": "Referrals",
+      "filename": "referrals",
+      "col_ref": "Referral",
+      "col_created": "Registered on",
+      "col_clinic": "Clinic",
+      "col_registered_by": "Registered by",
+      "col_first_name": "First name",
+      "col_last_name": "Last name",
+      "col_phone": "Phone",
+      "col_status": "Status",
+      "col_producer": "Producer",
+      "col_producer_type": "Producer type",
+      "col_assigned": "Assigned on",
+      "col_attempts": "Call attempts",
+      "col_plan": "Plan",
+      "col_enrollment_date": "Enrollment date",
+      "col_effective_date": "Effective date",
+      "col_reason": "Not-enrolled reason",
+      "col_reason_detail": "Reason detail",
+      "col_closed": "Closed on",
+      "col_address": "Address"
     }
   },
   "producer": {
     "nav": {
       "menu_label": "Navigation",
       "referrals": "My referrals",
-      "notices": "Notices"
+      "notices": "Notices",
+      "stats": "My stats"
     },
     "list": {
       "title": "My referrals",
@@ -419,7 +506,9 @@
       "assigned_on": "Assigned",
       "call": "Call",
       "open": "Open",
-      "load_error": "Could not load the list."
+      "load_error": "Could not load the list.",
+      "download": "Download Excel",
+      "download_hint": "Downloads all your referrals as an Excel file."
     },
     "detail": {
       "title": "Referral {ref_code}",
@@ -436,7 +525,8 @@
       "reason": "Reason",
       "reason_detail": "Reason detail",
       "closed_on": "Closed",
-      "medicare_note": "Ask the patient directly for the Medicare number; it is not recorded here."
+      "medicare_note": "Ask the patient directly for the Medicare number; it is not recorded here.",
+      "address": "Address"
     },
     "work": {
       "contact_title": "Log a call attempt",
@@ -463,7 +553,39 @@
       "required": "Required",
       "reason_missing": "Choose a reason to close.",
       "effective_before_enrollment": "The effective date cannot be before the enrollment date.",
-      "final_warning": "Closing is final and cannot be undone."
+      "final_warning": "Closing is final and cannot be undone.",
+      "confirm_enrolled_title": "Close this referral as Enrolled?",
+      "confirm_not_enrolled_title": "Close this referral as Not enrolled?",
+      "confirm_ok": "Yes, close referral",
+      "confirm_back": "Review"
+    },
+    "stats": {
+      "title": "My stats",
+      "subtitle": "Your referrals by the date they were assigned to you.",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "clear": "Clear",
+      "invalid_range": "The date range is not valid; showing all data.",
+      "assigned": "Assigned",
+      "pending": "To work",
+      "contacted": "Contacted",
+      "enrolled": "Enrolled",
+      "not_enrolled": "Not enrolled",
+      "attempts": "Call attempts",
+      "avg_attempts": "Average attempts per referral",
+      "close_rate": "Close rate",
+      "close_rate_hint": "Enrolled / assigned.",
+      "no_rate": "No data",
+      "target": "Target {target}%",
+      "reached": "Target reached",
+      "below": "Below target",
+      "reasons_title": "Not-enrolled reasons",
+      "reason": "Reason",
+      "count": "Referrals",
+      "reasons_empty": "You have no referrals closed as Not enrolled yet.",
+      "download": "Download Excel",
+      "download_hint": "Downloads your referrals in the applied range (by assignment date)."
     }
   },
   "notifications": {

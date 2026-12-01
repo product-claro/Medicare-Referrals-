@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
-import { ConfigProvider } from "antd";
-import { TEMA_CLARO_ONE } from "@arc2-0/claro-one-kit";
 import "@arc2-0/claro-one-kit/tokens.css";
 import "./globals.css";
+import { AntdProvider } from "@/components/antd-provider";
+import { DevRoleSwitcher } from "@/components/dev-role-switcher";
+import { devRoleSwitcherEnabled } from "@/lib/dev/role-switcher";
+import { getLocale } from "@/i18n/server";
 
 export const metadata: Metadata = {
   title: "Referidos Medicare",
-  description: "Referidos de clinicas para Medicare - Claro Insurance",
+  description: "Referidos de clínicas para Medicare - Claro Insurance",
 };
 
 export const viewport: Viewport = {
@@ -15,14 +17,17 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// TODO (modulo i18n): resolver idioma (cookie lang -> users.locale -> Accept-Language -> es).
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Idioma: cookie lang -> Accept-Language -> es (sin sesion aqui; las paginas de cada rol
+// resuelven ademas users.locale para sus textos).
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="es">
+    <html lang={locale}>
       <body>
         <AntdRegistry>
-          <ConfigProvider theme={TEMA_CLARO_ONE}>{children}</ConfigProvider>
+          <AntdProvider locale={locale}>{children}</AntdProvider>
         </AntdRegistry>
+        {devRoleSwitcherEnabled() && <DevRoleSwitcher />}
       </body>
     </html>
   );

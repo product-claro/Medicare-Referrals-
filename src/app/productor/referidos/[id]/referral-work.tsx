@@ -1,7 +1,11 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
+import dayjs from "dayjs";
+import { Alert, App, Button, Card, DatePicker, Flex, Form, Input, Segmented, Select } from "antd";
+import { Check, PhoneOff } from "lucide-react";
+import { AREA_TACTIL, Ico, TINTA, TIPO } from "@arc2-0/claro-one-kit";
 import type { Dictionary } from "@/i18n/t";
 import type { ReasonOption } from "../../types";
 
@@ -18,6 +22,7 @@ type Outcome = "inscrito" | "no_inscrito";
 // la base y el service vuelven a validar (motivo obligatorio, fechas, MBI).
 export function ReferralWork({ referralId, version, reasons, text }: Props) {
   const router = useRouter();
+  const { modal } = App.useApp();
   const uid = useId();
   const w = text.w;
   const [busy, setBusy] = useState(false);
@@ -31,6 +36,8 @@ export function ReferralWork({ referralId, version, reasons, text }: Props) {
   const [reason, setReason] = useState("");
   const [detail, setDetail] = useState("");
   const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
+  // Solo visual: que boton de intento muestra el indicador de carga.
+  const [pending, setPending] = useState<"contactado" | "sin_contacto" | null>(null);
 
   const selected = reasons.find((r) => r.code === reason);
 
@@ -63,6 +70,7 @@ export function ReferralWork({ referralId, version, reasons, text }: Props) {
 
   function attempt(result: "contactado" | "sin_contacto") {
     if (busy) return;
+    setPending(result);
     void post(
       "attempts",
       { outcome: result, expected_version: version, ...(note.trim() ? { note: note.trim() } : {}) },
@@ -70,8 +78,8 @@ export function ReferralWork({ referralId, version, reasons, text }: Props) {
     );
   }
 
-  function close(e: FormEvent) {
-    e.preventDefault();
+  // Lo llama el onFinish del Form de antd (que ya evita el envio nativo del formulario).
+  function close() {
     if (busy) return;
     const errs: Record<string, string> = {};
     if (outcome === "inscrito") {
@@ -100,177 +108,206 @@ export function ReferralWork({ referralId, version, reasons, text }: Props) {
             ...(detail.trim() ? { reason_detail: detail.trim() } : {}),
             expected_version: version,
           };
-    void post("close", body, w.closed_ok);
+    // El cierre es definitivo: se confirma mostrando exactamente lo que se va a guardar.
+    const summary =
+      outcome === "inscrito"
+        ? [
+            [w.plan, plan.trim()],
+            [w.enrollment_date, enrollment],
+            [w.effective_date, effective],
+          ]
+        : [
+            [w.reason, selected?.label ?? reason],
+            ...(detail.trim() ? [[w.reason_detail, detail.trim()]] : []),
+          ];
+    modal.confirm({
+      title: outcome === "inscrito" ? w.confirm_enrolled_title : w.confirm_not_enrolled_title,
+      content: (
+        <div>
+          <dl style={{ margin: "8px 0" }}>
+            {summary.map(([k, v]) => (
+              <div key={k} style={{ display: "flex", gap: 8 }}>
+                <dt style={{ fontWeight: 600 }}>{k}:</dt>
+                <dd style={{ margin: 0 }}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p style={{ margin: 0 }}>{w.final_warning}</p>
+        </div>
+      ),
+      okText: w.confirm_ok,
+      cancelText: w.confirm_back,
+      onOk: () => post("close", body, w.closed_ok),
+    });
   }
 
-  const err = (k: string) =>
-    fieldErr[k] ? (
-      <p role="alert" className="mt-1 text-sm text-red-700">
-        {fieldErr[k]}
-      </p>
-    ) : null;
-
-  const tab = (v: Outcome, label: string) => (
-    <button
-      type="button"
-      onClick={() => {
-        setOutcome(v);
-        setFieldErr({});
-      }}
-      aria-pressed={outcome === v}
-      className={`flex min-h-touch flex-1 items-center justify-center rounded-lg border text-base font-semibold ${
-        outcome === v ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white"
-      }`}
-    >
-      {label}
-    </button>
-  );
+  // El error de cada campo se muestra en su Form.Item (la validacion sigue siendo la de close()).
+  const status = (k: string) => (fieldErr[k] ? ("error" as const) : undefined);
+  const help = (k: string) => fieldErr[k] || undefined;
+  const ymd = (v: string) => (v ? dayjs(v) : null);
+  const control = { ...AREA_TACTIL, width: "100%" };
+  const heading = { ...TIPO.headingS, color: TINTA.primario, margin: 0 };
 
   return (
-    <div className="space-y-4">
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-semibold">{w.contact_title}</h2>
-        <div>
-          <label htmlFor={`${uid}-note`} className="mb-1 block text-sm font-medium">
-            {w.note_label}
-          </label>
-          <input
-            id={`${uid}-note`}
-            className="input"
-            value={note}
-            maxLength={500}
-            onChange={(e) => setNote(e.target.value)}
-            disabled={busy}
-            autoComplete="off"
-          />
-          <p className="mt-1 text-xs text-slate-500">{w.note_hint}</p>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" className="btn-primary" disabled={busy} onClick={() => attempt("contactado")}>
-            {busy ? w.saving : w.contacted}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => attempt("sin_contacto")}
-            className="min-h-touch w-full rounded-lg border border-slate-400 bg-white px-4 text-base font-semibold hover:bg-slate-50 disabled:opacity-50"
+    <Flex vertical gap={16}>
+      <Card size="small" title={<h2 style={heading}>{w.contact_title}</h2>}>
+        <Form layout="vertical" requiredMark={false} component="div">
+          <Form.Item label={w.note_label} htmlFor={`${uid}-note`} extra={w.note_hint}>
+            <Input
+              id={`${uid}-note`}
+              size="large"
+              value={note}
+              maxLength={500}
+              onChange={(e) => setNote(e.target.value)}
+              disabled={busy}
+              autoComplete="off"
+            />
+          </Form.Item>
+        </Form>
+        {/* Los dos resultados valen lo mismo: mismo peso visual, ninguno es "el correcto". */}
+        <Flex gap={8}>
+          <Button
+            size="large"
+            icon={<Ico de={Check} />}
+            style={{ ...AREA_TACTIL, flex: "1 1 0" }}
+            disabled={busy && pending !== "contactado"}
+            loading={busy && pending === "contactado"}
+            onClick={() => attempt("contactado")}
           >
-            {w.no_contact}
-          </button>
-        </div>
-      </section>
+            {busy && pending === "contactado" ? w.saving : w.contacted}
+          </Button>
+          <Button
+            size="large"
+            icon={<Ico de={PhoneOff} />}
+            style={{ ...AREA_TACTIL, flex: "1 1 0" }}
+            disabled={busy && pending !== "sin_contacto"}
+            loading={busy && pending === "sin_contacto"}
+            onClick={() => attempt("sin_contacto")}
+          >
+            {busy && pending === "sin_contacto" ? w.saving : w.no_contact}
+          </Button>
+        </Flex>
+      </Card>
 
-      <form onSubmit={close} noValidate className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-semibold">{w.close_title}</h2>
-        <div className="flex gap-2" role="group" aria-label={w.close_title}>
-          {tab("inscrito", w.outcome_enrolled)}
-          {tab("no_inscrito", w.outcome_not_enrolled)}
-        </div>
+      <Card size="small" title={<h2 style={heading}>{w.close_title}</h2>}>
+        <Form layout="vertical" requiredMark={false} onFinish={close} noValidate>
+          <Form.Item>
+            <Segmented<Outcome>
+              block
+              size="large"
+              aria-label={w.close_title}
+              value={outcome}
+              disabled={busy}
+              onChange={(v) => {
+                setOutcome(v);
+                setFieldErr({});
+              }}
+              options={[
+                { value: "inscrito", label: w.outcome_enrolled },
+                { value: "no_inscrito", label: w.outcome_not_enrolled },
+              ]}
+            />
+          </Form.Item>
 
-        {outcome === "inscrito" ? (
-          <>
-            <div>
-              <label htmlFor={`${uid}-plan`} className="mb-1 block text-sm font-medium">
-                {w.plan}
-              </label>
-              <input
-                id={`${uid}-plan`}
-                className="input"
-                value={plan}
-                maxLength={200}
-                onChange={(e) => setPlan(e.target.value)}
-                disabled={busy}
-                autoComplete="off"
-              />
-              {err("plan")}
-            </div>
-            <div>
-              <label htmlFor={`${uid}-enr`} className="mb-1 block text-sm font-medium">
-                {w.enrollment_date}
-              </label>
-              <input
-                id={`${uid}-enr`}
-                type="date"
-                className="input"
-                value={enrollment}
-                onChange={(e) => setEnrollment(e.target.value)}
-                disabled={busy}
-              />
-              {err("enrollment")}
-            </div>
-            <div>
-              <label htmlFor={`${uid}-eff`} className="mb-1 block text-sm font-medium">
-                {w.effective_date}
-              </label>
-              <input
-                id={`${uid}-eff`}
-                type="date"
-                className="input"
-                value={effective}
-                min={enrollment || undefined}
-                onChange={(e) => setEffective(e.target.value)}
-                disabled={busy}
-              />
-              {err("effective")}
-            </div>
-          </>
-        ) : (
-          <>
-            <div>
-              <label htmlFor={`${uid}-reason`} className="mb-1 block text-sm font-medium">
-                {w.reason}
-              </label>
-              <select
-                id={`${uid}-reason`}
-                className="input"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                disabled={busy}
+          {outcome === "inscrito" ? (
+            <>
+              <Form.Item label={w.plan} htmlFor={`${uid}-plan`} validateStatus={status("plan")} help={help("plan")}>
+                <Input
+                  id={`${uid}-plan`}
+                  size="large"
+                  value={plan}
+                  maxLength={200}
+                  onChange={(e) => setPlan(e.target.value)}
+                  disabled={busy}
+                  autoComplete="off"
+                />
+              </Form.Item>
+              <Flex gap={12} wrap>
+                <Form.Item
+                  label={w.enrollment_date}
+                  htmlFor={`${uid}-enr`}
+                  validateStatus={status("enrollment")}
+                  help={help("enrollment")}
+                  style={{ flex: "1 1 220px" }}
+                >
+                  <DatePicker
+                    id={`${uid}-enr`}
+                    size="large"
+                    style={control}
+                    format="YYYY-MM-DD"
+                    inputReadOnly
+                    placeholder=""
+                    value={ymd(enrollment)}
+                    onChange={(d) => setEnrollment(d ? d.format("YYYY-MM-DD") : "")}
+                    disabled={busy}
+                  />
+                </Form.Item>
+                <Form.Item
+                  label={w.effective_date}
+                  htmlFor={`${uid}-eff`}
+                  validateStatus={status("effective")}
+                  help={help("effective")}
+                  style={{ flex: "1 1 220px" }}
+                >
+                  <DatePicker
+                    id={`${uid}-eff`}
+                    size="large"
+                    style={control}
+                    format="YYYY-MM-DD"
+                    inputReadOnly
+                    placeholder=""
+                    value={ymd(effective)}
+                    // Igual que el min del input date anterior: no se ofrecen fechas antes de la inscripcion.
+                    disabledDate={(d) => Boolean(enrollment) && d.format("YYYY-MM-DD") < enrollment}
+                    onChange={(d) => setEffective(d ? d.format("YYYY-MM-DD") : "")}
+                    disabled={busy}
+                  />
+                </Form.Item>
+              </Flex>
+            </>
+          ) : (
+            <>
+              <Form.Item label={w.reason} htmlFor={`${uid}-reason`} validateStatus={status("reason")} help={help("reason")}>
+                <Select
+                  id={`${uid}-reason`}
+                  size="large"
+                  style={control}
+                  placeholder={w.reason_placeholder}
+                  value={reason || undefined}
+                  onChange={(v: string) => setReason(v)}
+                  disabled={busy}
+                  options={reasons.map((r) => ({ value: r.code, label: r.label }))}
+                />
+              </Form.Item>
+              <Form.Item
+                label={w.reason_detail}
+                htmlFor={`${uid}-detail`}
+                validateStatus={status("detail")}
+                help={help("detail")}
+                extra={selected?.requires_detail ? w.reason_detail_hint : undefined}
               >
-                <option value="">{w.reason_placeholder}</option>
-                {reasons.map((r) => (
-                  <option key={r.code} value={r.code}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-              {err("reason")}
-            </div>
-            <div>
-              <label htmlFor={`${uid}-detail`} className="mb-1 block text-sm font-medium">
-                {w.reason_detail}
-              </label>
-              <input
-                id={`${uid}-detail`}
-                className="input"
-                value={detail}
-                maxLength={500}
-                onChange={(e) => setDetail(e.target.value)}
-                disabled={busy}
-                autoComplete="off"
-              />
-              {selected?.requires_detail && <p className="mt-1 text-xs text-slate-500">{w.reason_detail_hint}</p>}
-              {err("detail")}
-            </div>
-          </>
-        )}
+                <Input
+                  id={`${uid}-detail`}
+                  size="large"
+                  value={detail}
+                  maxLength={500}
+                  onChange={(e) => setDetail(e.target.value)}
+                  disabled={busy}
+                  autoComplete="off"
+                />
+              </Form.Item>
+            </>
+          )}
 
-        <p className="text-xs text-slate-500">{w.final_warning}</p>
-        <button type="submit" className="btn-primary" disabled={busy}>
-          {busy ? w.saving : outcome === "inscrito" ? w.save_enrolled : w.save_not_enrolled}
-        </button>
-      </form>
+          <p style={{ ...TIPO.bodyS, color: TINTA.tenue, margin: "0 0 12px" }}>{w.final_warning}</p>
+          <Button type="primary" htmlType="submit" size="large" block loading={busy} style={AREA_TACTIL}>
+            {busy ? w.saving : outcome === "inscrito" ? w.save_enrolled : w.save_not_enrolled}
+          </Button>
+        </Form>
+      </Card>
 
-      {error && (
-        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          {error}
-        </p>
-      )}
-      {ok && (
-        <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900">
-          {ok}
-        </p>
-      )}
-    </div>
+      {error && <Alert type="warning" showIcon title={error} />}
+      {ok && <Alert type="success" showIcon role="status" title={ok} />}
+    </Flex>
   );
 }

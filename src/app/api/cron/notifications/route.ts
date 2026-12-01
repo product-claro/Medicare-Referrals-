@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { handleError } from "@/lib/errors";
 import { json } from "@/lib/http";
+import { emailEnabled } from "@/lib/email/send";
+import { sendPendingReferralEmails } from "@/lib/email/referral-notices";
 
 export const dynamic = "force-dynamic";
 
@@ -16,16 +18,19 @@ function authorized(req: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-// Reintento del email generico opcional ("Tienes un nuevo referido asignado, entra a la app").
-// El correo nunca lleva datos del paciente. Sin SMTP configurado no se envia nada: solo informa los pendientes.
-// El envio SMTP real queda como pendiente del MVP (no hay dependencia de correo instalada).
-export async function POST(req: Request) {
+// Reintento de los correos de aviso al productor ("Tienes un nuevo referido asignado"), sin datos del
+// paciente. El envio normal ocurre al asignar; esto recoge los que fallaron. GET para Vercel Cron
+// (manda Authorization: Bearer CRON_SECRET) y POST para llamarlo a mano.
+async function run(req: Request) {
   try {
     if (!authorized(req)) return NextResponse.json({ error: { code: "unauthorized" } }, { status: 401 });
-    const pending = await prisma.notification.count({ where: { emailSentAt: null, emailError: null } });
-    const smtp = Boolean(process.env.SMTP_HOST);
-    return json({ smtp_configured: smtp, pending, sent: 0 });
+    const result = await sendPendingReferralEmails({ limit: 100 });
+    const pending = await prisma.notification.count({ where: { emailSentAt: null } });
+    return json({ email_configured: emailEnabled(), ...result, pending });
   } catch (e) {
     return handleError(e);
   }
 }
+
+export const GET = run;
+export const POST = run;

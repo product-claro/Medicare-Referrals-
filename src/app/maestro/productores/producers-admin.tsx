@@ -1,12 +1,27 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { App, Button, Dropdown, Form, Input, Select, Space, Tag } from "antd";
+import type { ColumnsType } from "antd/es/table";
+import { ChevronDown, Plus, Upload as UploadIcon } from "lucide-react";
+import { Ico, Tabla, VacioConMotivo } from "@arc2-0/claro-one-kit";
+import { CreateModal, ResetPasswordModal, callApi, fill, useToggleActive } from "@/components/admin/admin-actions";
+import { BulkUploadModal } from "@/components/admin/bulk-upload-modal";
 import { fmt, type ProducerImportRow, type ProducerRow, type UiText } from "../types";
 
 interface Props {
   initial: ProducerRow[];
   text: UiText;
+}
+
+interface ProducerValues {
+  full_name: string;
+  producer_type: "dependiente" | "independiente";
+  npn?: string;
+  phone?: string;
+  email?: string;
+  initial_password?: string;
 }
 
 function errorText(code: string | undefined, text: UiText): string {
@@ -16,404 +31,331 @@ function errorText(code: string | undefined, text: UiText): string {
 
 export function ProducersAdmin({ initial, text }: Props) {
   const router = useRouter();
+  const { message } = App.useApp();
   const p = text.m.producers;
+  const c = text.common;
+  const toggle = useToggleActive(c);
 
-  const [fullName, setFullName] = useState("");
-  const [producerType, setProducerType] = useState<"dependiente" | "independiente">("dependiente");
-  const [npn, setNpn] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [initialPassword, setInitialPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [okMsg, setOkMsg] = useState<string | null>(null);
-  const [tempNote, setTempNote] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<ProducerRow | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [resetUser, setResetUser] = useState<{ id: string; name: string } | null>(null);
+  const [accessFor, setAccessFor] = useState<ProducerRow | null>(null);
 
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [bulkError, setBulkError] = useState<string | null>(null);
-  const [bulkResults, setBulkResults] = useState<ProducerImportRow[] | null>(null);
-  const [bulkSummary, setBulkSummary] = useState<string | null>(null);
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return initial;
+    return initial.filter((r) => [r.full_name, r.user?.email, r.npn, r.phone].some((v) => v?.toLowerCase().includes(q)));
+  }, [initial, query]);
 
-  async function submitCreate() {
-    if (busy || !fullName.trim()) return;
-    setBusy(true);
-    setError(null);
-    setOkMsg(null);
-    setTempNote(null);
-    try {
-      const res = await fetch("/api/producers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name: fullName.trim(),
-          producer_type: producerType,
-          ...(npn.trim() ? { npn: npn.trim() } : {}),
-          ...(phone.trim() ? { phone: phone.trim() } : {}),
-          ...(email.trim() ? { email: email.trim() } : {}),
-          ...(email.trim() && initialPassword.trim() ? { initial_password: initialPassword.trim() } : {}),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(errorText(data?.error?.code, text));
-        setBusy(false);
-        return;
-      }
-      setOkMsg(p.created_ok);
-      if (data.temp_password && data.user?.email) {
-        setTempNote(fmt(p.temp_password_note, { email: data.user.email, password: data.temp_password }));
-      }
-      setFullName("");
-      setNpn("");
-      setPhone("");
-      setEmail("");
-      setInitialPassword("");
-      setProducerType("dependiente");
-      setBusy(false);
-      router.refresh();
-    } catch {
-      setError(text.errors.internal_error ?? "Error");
-      setBusy(false);
+  async function setActive(row: ProducerRow, active: boolean): Promise<boolean> {
+    const { ok, data } = await callApi(`/api/producers/${row.id}`, "PATCH", { active });
+    if (!ok) {
+      message.error(errorText(data?.error?.code, text));
+      return false;
     }
+    router.refresh();
+    return true;
   }
 
-  async function toggleActive(row: ProducerRow) {
-    try {
-      const res = await fetch(`/api/producers/${row.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active: !row.active }),
-      });
-      if (res.ok) router.refresh();
-    } catch {
-      // silencioso: el estado visible no cambia si falla, el maestro puede reintentar
+  // Acceso a la plataforma (usuario), independiente de si el productor esta activo para recibir referidos.
+  async function setAccess(row: ProducerRow, active: boolean): Promise<boolean> {
+    if (!row.user) return false;
+    const { ok, data } = await callApi(`/api/users/${row.user.id}`, "PATCH", { active });
+    if (!ok) {
+      message.error(errorText(data?.error?.code, text));
+      return false;
     }
+    router.refresh();
+    return true;
   }
 
-  async function resetPassword(row: ProducerRow) {
-    if (!row.user) return;
-    const newPassword = window.prompt(text.common.reset_password_prompt);
-    if (!newPassword) return;
-    try {
-      const res = await fetch(`/api/users/${row.user.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ new_password: newPassword }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        window.alert(errorText(data?.error?.code, text));
-        return;
-      }
-      window.alert(text.common.reset_password_ok);
-      router.refresh();
-    } catch {
-      window.alert(text.errors.internal_error ?? "Error");
+  async function createAccess(v: { email: string; initial_password?: string }) {
+    if (!accessFor) return {};
+    const { ok, data } = await callApi(`/api/producers/${accessFor.id}/user`, "POST", {
+      email: v.email.trim(),
+      ...(v.initial_password?.trim() ? { initial_password: v.initial_password.trim() } : {}),
+    });
+    if (!ok) return { error: errorText(data?.error?.code, text) };
+    if (data.invite_sent && data.user?.email) return { tempNote: fmt(c.invite_sent_note, { email: data.user.email }) };
+    if (data.temp_password && data.user?.email) {
+      return { tempNote: fmt(p.temp_password_note, { email: data.user.email, password: data.temp_password }) };
     }
+    return {};
   }
 
-  async function submitBulk() {
-    const file = fileRef.current?.files?.[0];
-    if (!file) {
-      setBulkError(p.no_file);
-      return;
+  const emailCell = (row: ProducerRow) =>
+    row.user ? (
+      <Space size={4} wrap>
+        <span>{row.user.email}</span>
+        {!row.user.active && <Tag>{p.access_off}</Tag>}
+      </Space>
+    ) : (
+      p.no_email
+    );
+
+  const statusTag = (row: ProducerRow) => (
+    <Tag color={row.active ? "success" : "default"}>{row.active ? p.active : p.inactive}</Tag>
+  );
+
+  const actions = (row: ProducerRow) => (
+    <Space wrap size="small">
+      <Button size="small" onClick={() => setEditing(row)}>
+        {c.edit}
+      </Button>
+      {row.user ? (
+        // Acciones sobre el usuario de acceso, agrupadas para que la fila no desborde la tabla.
+        <Dropdown
+          trigger={["click"]}
+          menu={{
+            items: [
+              { key: "reset", label: c.reset_password },
+              { key: "access", label: row.user.active ? p.remove_access : p.give_access, danger: row.user.active },
+            ],
+            onClick: ({ key }) => {
+              const u = row.user!;
+              if (key === "reset") setResetUser({ id: u.id, name: row.full_name });
+              else
+                toggle({
+                  name: row.full_name,
+                  active: u.active,
+                  consequence: p.confirm_remove_access,
+                  run: () => setAccess(row, !u.active),
+                });
+            },
+          }}
+        >
+          <Button size="small">
+            {p.access_menu} <ChevronDown size={14} aria-hidden="true" />
+          </Button>
+        </Dropdown>
+      ) : (
+        <Button size="small" onClick={() => setAccessFor(row)}>
+          {p.create_access}
+        </Button>
+      )}
+      <Button
+        size="small"
+        danger={row.active}
+        onClick={() =>
+          toggle({
+            name: row.full_name,
+            active: row.active,
+            consequence: c.confirm_deactivate_producer,
+            run: () => setActive(row, !row.active),
+          })
+        }
+      >
+        {row.active ? p.deactivate : p.activate}
+      </Button>
+    </Space>
+  );
+
+  const columns: ColumnsType<ProducerRow> = [
+    { title: p.col_name, dataIndex: "full_name", key: "full_name", sorter: (a, b) => a.full_name.localeCompare(b.full_name) },
+    { title: p.col_type, key: "type", render: (_, r) => text.producerType[r.producer_type] },
+    { title: p.col_npn, key: "npn", render: (_, r) => r.npn ?? "—" },
+    { title: p.col_phone, key: "phone", render: (_, r) => r.phone ?? "—" },
+    { title: p.col_email, key: "email", render: (_, r) => emailCell(r) },
+    { title: p.col_status, key: "status", render: (_, r) => statusTag(r) },
+    { title: p.col_actions, key: "actions", width: 200, render: (_, r) => actions(r) },
+  ];
+
+  async function create(v: ProducerValues) {
+    const { ok, data } = await callApi("/api/producers", "POST", {
+      full_name: v.full_name.trim(),
+      producer_type: v.producer_type,
+      ...(v.npn?.trim() ? { npn: v.npn.trim() } : {}),
+      ...(v.phone?.trim() ? { phone: v.phone.trim() } : {}),
+      ...(v.email?.trim() ? { email: v.email.trim() } : {}),
+      ...(v.email?.trim() && v.initial_password?.trim() ? { initial_password: v.initial_password.trim() } : {}),
+    });
+    if (!ok) return { error: errorText(data?.error?.code, text) };
+    if (data.invite_sent && data.user?.email) return { tempNote: fmt(c.invite_sent_note, { email: data.user.email }) };
+    if (data.temp_password && data.user?.email) {
+      return { tempNote: fmt(p.temp_password_note, { email: data.user.email, password: data.temp_password }) };
     }
-    setUploading(true);
-    setBulkError(null);
-    setBulkResults(null);
-    setBulkSummary(null);
-    try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/producers/bulk", { method: "POST", body });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setBulkError(errorText(data?.error?.code, text));
-        setUploading(false);
-        return;
-      }
-      setBulkResults(data.items as ProducerImportRow[]);
-      setBulkSummary(fmt(p.summary, { created: data.created, errors: data.errors, total: data.total }));
-      if (fileRef.current) fileRef.current.value = "";
-      setUploading(false);
-      router.refresh();
-    } catch {
-      setBulkError(text.errors.internal_error ?? "Error");
-      setUploading(false);
-    }
+    return {};
   }
+
+  async function update(v: ProducerValues) {
+    if (!editing) return {};
+    // Vacio = se borra el dato (la API acepta null en NPN y telefono).
+    const { ok, data } = await callApi(`/api/producers/${editing.id}`, "PATCH", {
+      full_name: v.full_name.trim(),
+      producer_type: v.producer_type,
+      npn: v.npn?.trim() ? v.npn.trim() : null,
+      phone: v.phone?.trim() ? v.phone.trim() : null,
+    });
+    if (!ok) return { error: errorText(data?.error?.code, text) };
+    return {};
+  }
+
+  const dataFields = (
+    <>
+      <Form.Item name="full_name" label={p.full_name} rules={[{ required: true, whitespace: true, message: p.full_name }]}>
+        <Input maxLength={160} />
+      </Form.Item>
+      <Form.Item name="producer_type" label={p.producer_type}>
+        <Select
+          options={[
+            { value: "dependiente", label: text.producerType.dependiente },
+            { value: "independiente", label: text.producerType.independiente },
+          ]}
+        />
+      </Form.Item>
+      <Form.Item name="npn" label={p.npn} extra={p.npn_hint}>
+        <Input maxLength={10} />
+      </Form.Item>
+      <Form.Item name="phone" label={p.phone}>
+        <Input placeholder="+13055551234" />
+      </Form.Item>
+    </>
+  );
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-lg font-semibold">{p.form_title}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">{p.full_name}</span>
-            <input value={fullName} onChange={(e) => setFullName(e.target.value)} disabled={busy} className="input" maxLength={160} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">{p.producer_type}</span>
-            <select
-              value={producerType}
-              onChange={(e) => setProducerType(e.target.value as "dependiente" | "independiente")}
-              disabled={busy}
-              className="input"
-            >
-              <option value="dependiente">{text.producerType.dependiente}</option>
-              <option value="independiente">{text.producerType.independiente}</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">{p.npn}</span>
-            <input value={npn} onChange={(e) => setNpn(e.target.value)} disabled={busy} className="input" maxLength={10} />
-            <span className="mt-1 block text-xs text-slate-500">{p.npn_hint}</span>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">{p.phone}</span>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} disabled={busy} className="input" placeholder="+13055551234" />
-          </label>
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-sm font-medium">{p.email}</span>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={busy}
-              className="input"
-              autoComplete="off"
-            />
-            <span className="mt-1 block text-xs text-slate-500">{p.email_hint}</span>
-          </label>
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-sm font-medium">{text.common.initial_password_label}</span>
-            <input
-              type="text"
-              value={initialPassword}
-              onChange={(e) => setInitialPassword(e.target.value)}
-              disabled={busy}
-              className="input"
-              autoComplete="off"
-              maxLength={200}
-            />
-            <span className="mt-1 block text-xs text-slate-500">{text.common.initial_password_hint}</span>
-          </label>
-        </div>
-        <button type="button" onClick={submitCreate} disabled={busy || !fullName.trim()} className="btn-primary sm:w-auto sm:min-w-[10rem]">
-          {busy ? p.submitting : p.submit}
-        </button>
-        {error && (
-          <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            {error}
-          </p>
-        )}
-        {okMsg && (
-          <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900">
-            {okMsg}
-          </p>
-        )}
-        {tempNote && (
-          <p role="status" className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">
-            {tempNote}
-          </p>
-        )}
-      </section>
+    <>
+      <Tabla<ProducerRow>
+        rowKey="id"
+        titulo={p.list_title}
+        toolbar={
+          <Space wrap>
+            <Input.Search allowClear placeholder={c.search} onChange={(e) => setQuery(e.target.value)} style={{ width: 240 }} />
+            <Button icon={<Ico de={UploadIcon} />} onClick={() => setBulkOpen(true)}>
+              {p.bulk_title}
+            </Button>
+            <Button type="primary" icon={<Ico de={Plus} />} onClick={() => setCreateOpen(true)}>
+              {p.form_title}
+            </Button>
+          </Space>
+        }
+        columns={columns}
+        dataSource={rows}
+        pagination={rows.length > 20 ? { pageSize: 20 } : false}
+        locale={{ emptyText: <VacioConMotivo sinTarjeta titulo={p.list_title} motivo={p.empty} /> }}
+        tarjeta={{
+          primario: (r) => r.full_name,
+          nombre: (r) => r.full_name,
+          secundario: (r) => (
+            <>
+              {text.producerType[r.producer_type]} · {emailCell(r)}
+            </>
+          ),
+          estado: (r) => statusTag(r),
+          datos: (r) => [
+            { etiqueta: p.col_npn, valor: r.npn ?? "—" },
+            { etiqueta: p.col_phone, valor: r.phone ?? "—" },
+          ],
+          acciones: (r) => actions(r),
+        }}
+      />
 
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-lg font-semibold">{p.bulk_title}</h2>
-        <p className="text-sm text-slate-600">{p.bulk_hint}</p>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <a href="/api/producers/template" className="flex min-h-touch items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-base font-medium hover:bg-brand-50 sm:w-auto">
-            {p.download_template}
-          </a>
-          <label className="block flex-1">
-            <span className="mb-1 block text-sm font-medium">{p.upload_label}</span>
-            <input ref={fileRef} type="file" accept=".xlsx" disabled={uploading} className="input" />
-          </label>
-          <button type="button" onClick={submitBulk} disabled={uploading} className="btn-primary sm:w-auto sm:min-w-[10rem]">
-            {uploading ? p.uploading : p.upload_button}
-          </button>
-        </div>
-        {bulkError && (
-          <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            {bulkError}
-          </p>
-        )}
-        {bulkResults && (
-          <div className="space-y-2">
-            <h3 className="text-base font-semibold">{p.results_title}</h3>
-            {bulkSummary && <p className="text-sm text-slate-600">{bulkSummary}</p>}
+      <CreateModal<ProducerValues>
+        open={createOpen}
+        title={p.form_title}
+        submitLabel={p.submit}
+        submittingLabel={p.submitting}
+        createdOk={p.created_ok}
+        common={c}
+        initialValues={{ producer_type: "dependiente" }}
+        submit={create}
+        onClose={(created) => {
+          setCreateOpen(false);
+          if (created) router.refresh();
+        }}
+      >
+        {dataFields}
+        <Form.Item name="email" label={p.email} extra={p.email_hint} rules={[{ type: "email" }]}>
+          <Input type="email" autoComplete="off" />
+        </Form.Item>
+        <Form.Item name="initial_password" label={c.initial_password_label} extra={c.initial_password_hint}>
+          <Input autoComplete="off" maxLength={200} />
+        </Form.Item>
+      </CreateModal>
 
-            {/* Movil: tarjetas apiladas */}
-            <div className="space-y-2 sm:hidden">
-              {bulkResults.map((r) => (
-                <div key={r.row} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium">
-                      {p.col_row} {r.row}
-                    </span>
-                    <span className={r.status === "created" ? "text-green-700" : "text-amber-700"}>
-                      {r.status === "created" ? p.status_created : p.status_error}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-slate-600">
-                    {r.status === "created"
-                      ? r.temp_password && r.email
-                        ? fmt(p.temp_password_note, { email: r.email, password: r.temp_password })
-                        : r.full_name
-                      : r.error_fields
-                        ? Object.values(r.error_fields).join("; ")
-                        : errorText(r.error_code, text)}
-                  </p>
-                </div>
-              ))}
-            </div>
+      <CreateModal<ProducerValues>
+        open={editing !== null}
+        title={editing ? fill(c.edit_title, { name: editing.full_name }) : ""}
+        submitLabel={c.save}
+        submittingLabel={c.save}
+        createdOk={c.saved_ok}
+        common={c}
+        initialValues={
+          editing
+            ? {
+                full_name: editing.full_name,
+                producer_type: editing.producer_type,
+                npn: editing.npn ?? "",
+                phone: editing.phone ?? "",
+              }
+            : undefined
+        }
+        submit={update}
+        onClose={(saved) => {
+          setEditing(null);
+          if (saved) router.refresh();
+        }}
+      >
+        {dataFields}
+      </CreateModal>
 
-            {/* Escritorio: tabla */}
-            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 sm:block">
-              <table className="w-full border-collapse">
-                <thead className="border-b border-slate-200 bg-slate-50">
-                  <tr>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      {p.col_row}
-                    </th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      {p.col_result}
-                    </th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      {p.col_detail}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {bulkResults.map((r) => (
-                    <tr key={r.row}>
-                      <td className="px-3 py-2 text-sm tabular-nums">{r.row}</td>
-                      <td className="px-3 py-2 text-sm">
-                        <span className={r.status === "created" ? "text-green-700" : "text-amber-700"}>
-                          {r.status === "created" ? p.status_created : p.status_error}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-sm">
-                        {r.status === "created"
-                          ? r.temp_password && r.email
-                            ? fmt(p.temp_password_note, { email: r.email, password: r.temp_password })
-                            : r.full_name
-                          : r.error_fields
-                            ? Object.values(r.error_fields).join("; ")
-                            : errorText(r.error_code, text)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </section>
+      <BulkUploadModal<ProducerImportRow>
+        open={bulkOpen}
+        templateHref="/api/producers/template"
+        uploadUrl="/api/producers/bulk"
+        texts={{ ...p, title: p.bulk_title, hint: p.bulk_hint, close: c.close }}
+        detail={(r) =>
+          r.status === "created"
+            ? r.temp_password && r.email
+              ? fmt(p.temp_password_note, { email: r.email, password: r.temp_password })
+              : r.full_name
+            : r.error_fields
+              ? Object.values(r.error_fields).join("; ")
+              : errorText(r.error_code, text)
+        }
+        errorText={(code) => errorText(code, text)}
+        onClose={(changed) => {
+          setBulkOpen(false);
+          if (changed) router.refresh();
+        }}
+      />
 
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-lg font-semibold">{p.list_title}</h2>
-        {initial.length === 0 ? (
-          <p className="text-sm text-slate-600">{p.empty}</p>
-        ) : (
-          <>
-            {/* Movil: tarjetas apiladas */}
-            <div className="space-y-2 sm:hidden">
-              {initial.map((row) => (
-                <div key={row.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium">{row.full_name}</span>
-                    <span className={row.active ? "text-green-700" : "text-slate-500"}>
-                      {row.active ? p.active : p.inactive}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-slate-600">{text.producerType[row.producer_type]}</p>
-                  <p className="text-slate-600">
-                    {p.col_npn}: {row.npn ?? "—"}
-                  </p>
-                  <p className="text-slate-600">
-                    {p.col_phone}: {row.phone ?? "—"}
-                  </p>
-                  <p className="text-slate-600">{row.user?.email ?? p.no_email}</p>
-                  <div className="mt-2 flex flex-col gap-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleActive(row)}
-                      className="min-h-touch rounded border border-slate-300 bg-white text-sm font-medium hover:bg-brand-50"
-                    >
-                      {row.active ? p.deactivate : p.activate}
-                    </button>
-                    {row.user && (
-                      <button
-                        type="button"
-                        onClick={() => resetPassword(row)}
-                        className="min-h-touch rounded border border-slate-300 bg-white text-sm font-medium hover:bg-brand-50"
-                      >
-                        {text.common.reset_password}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+      <CreateModal<{ email: string; initial_password?: string }>
+        open={accessFor !== null}
+        title={accessFor ? fill(p.access_title, { name: accessFor.full_name }) : ""}
+        submitLabel={p.access_submit}
+        submittingLabel={p.submitting}
+        createdOk={p.access_created}
+        common={c}
+        submit={createAccess}
+        onClose={(created) => {
+          setAccessFor(null);
+          if (created) router.refresh();
+        }}
+      >
+        <Form.Item
+          name="email"
+          label={p.access_email}
+          extra={p.access_hint}
+          rules={[{ required: true, type: "email", message: p.access_email }]}
+        >
+          <Input type="email" autoComplete="off" />
+        </Form.Item>
+        <Form.Item name="initial_password" label={c.initial_password_label} extra={c.initial_password_hint}>
+          <Input autoComplete="off" maxLength={200} />
+        </Form.Item>
+      </CreateModal>
 
-            {/* Escritorio: tabla */}
-            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 sm:block">
-              <table className="w-full border-collapse">
-                <thead className="border-b border-slate-200 bg-slate-50">
-                  <tr>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{p.col_name}</th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{p.col_type}</th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{p.col_npn}</th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{p.col_phone}</th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{p.col_email}</th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{p.col_status}</th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{p.col_actions}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {initial.map((row) => (
-                    <tr key={row.id}>
-                      <th scope="row" className="px-3 py-2 text-left text-sm font-medium">{row.full_name}</th>
-                      <td className="px-3 py-2 text-sm">{text.producerType[row.producer_type]}</td>
-                      <td className="px-3 py-2 text-sm">{row.npn ?? "—"}</td>
-                      <td className="px-3 py-2 text-sm">{row.phone ?? "—"}</td>
-                      <td className="px-3 py-2 text-sm">{row.user?.email ?? p.no_email}</td>
-                      <td className="px-3 py-2 text-sm">
-                        <span className={row.active ? "text-green-700" : "text-slate-500"}>
-                          {row.active ? p.active : p.inactive}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-sm">
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => toggleActive(row)}
-                            className="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium hover:bg-brand-50"
-                          >
-                            {row.active ? p.deactivate : p.activate}
-                          </button>
-                          {row.user && (
-                            <button
-                              type="button"
-                              onClick={() => resetPassword(row)}
-                              className="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium hover:bg-brand-50"
-                            >
-                              {text.common.reset_password}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
-    </div>
+      <ResetPasswordModal
+        user={resetUser}
+        common={c}
+        errorText={(code) => errorText(code, text)}
+        onClose={(changed) => {
+          setResetUser(null);
+          if (changed) router.refresh();
+        }}
+      />
+    </>
   );
 }

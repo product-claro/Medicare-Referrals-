@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Alert, Button, Card, Form, Input, theme } from "antd";
+import { AREA_TACTIL, TIPO, TINTA } from "@arc2-0/claro-one-kit";
 
 interface Labels {
   appName: string;
@@ -20,16 +22,15 @@ export function LoginForm({ locale, labels }: { locale: "es" | "en"; labels: Lab
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  // Sin reglas de antd: igual que antes (noValidate), el servidor decide y responde con su codigo de error.
+  async function onSubmit(form: { email?: string; password?: string }) {
     setError(null);
     setBusy(true);
-    const form = new FormData(e.currentTarget);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
+        body: JSON.stringify({ email: form.email ?? "", password: form.password ?? "" }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -63,62 +64,79 @@ export function LoginForm({ locale, labels }: { locale: "es" | "en"; labels: Lab
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{labels.appName}</h1>
-        <div className="flex gap-1 text-sm" role="group" aria-label={labels.language}>
+    <AuthCard>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <h1 style={{ ...TIPO.headingL, color: TINTA.display, margin: 0 }}>{labels.appName}</h1>
+        {/* El logo (/claro-logo.svg) no se muestra aqui: el proxy lo protege tras la sesion. */}
+        <div role="group" aria-label={labels.language} style={{ display: "flex", gap: 4, flexShrink: 0 }}>
           {(["es", "en"] as const).map((l) => (
-            <button
+            <Button
               key={l}
-              type="button"
-              onClick={() => setLocale(l)}
+              size="small"
+              type={l === locale ? "primary" : "default"}
               aria-pressed={l === locale}
-              className={`rounded px-2 py-1 uppercase ${l === locale ? "bg-gray-900 text-white" : "border border-gray-300"}`}
+              onClick={() => setLocale(l)}
+              style={{ ...AREA_TACTIL, textTransform: "uppercase" }}
             >
               {l}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
+      <h2 style={{ ...TIPO.bodyL, color: TINTA.secundario, margin: "4px 0 24px" }}>{labels.title}</h2>
 
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <h2 className="text-lg font-medium">{labels.title}</h2>
-        <label className="block">
-          <span className="mb-1 block text-sm">{labels.email}</span>
-          <input
-            name="email"
-            type="email"
-            autoComplete="username"
-            inputMode="email"
-            autoFocus
-            required
-            placeholder={labels.emailPlaceholder}
-            className="h-12 w-full rounded border border-gray-300 px-3 text-base"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm">{labels.password}</span>
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            className="h-12 w-full rounded border border-gray-300 px-3 text-base"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-12 w-full rounded bg-gray-900 text-base font-medium text-white disabled:opacity-60"
-        >
+      <Form layout="vertical" requiredMark={false} onFinish={onSubmit} noValidate size="large">
+        <Form.Item name="email" label={labels.email}>
+          <Input type="email" autoComplete="username" inputMode="email" autoFocus placeholder={labels.emailPlaceholder} />
+        </Form.Item>
+        <Form.Item name="password" label={labels.password}>
+          <Input.Password autoComplete="current-password" />
+        </Form.Item>
+        {error && <Alert type="error" showIcon title={error} role="alert" style={{ marginBottom: 16 }} />}
+        <Button type="primary" htmlType="submit" size="large" block loading={busy}>
           {busy ? labels.submitting : labels.submit}
-        </button>
-      </form>
+        </Button>
+      </Form>
+    </AuthCard>
+  );
+}
+
+/** Pantalla de acceso: una tarjeta centrada. La comparte la de cambio de contrasena. */
+export function AuthCard({ children }: { children: React.ReactNode }) {
+  const { token } = theme.useToken();
+  return (
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "32px 16px",
+        background: token.colorBgLayout,
+      }}
+    >
+      <Card style={{ width: "100%", maxWidth: 400 }} styles={{ body: { padding: token.paddingLG } }}>
+        {children}
+      </Card>
     </main>
+  );
+}
+
+/** Logo de Claro: el SVG es blanco sobre transparente, asi que se usa como mascara y se pinta con el color de marca. */
+export function ClaroMark() {
+  const { token } = theme.useToken();
+  return (
+    <span
+      role="img"
+      aria-label="Claro"
+      style={{
+        display: "block",
+        width: 86,
+        height: 28,
+        background: token.colorPrimary,
+        WebkitMask: 'url("/claro-logo.svg") no-repeat center / contain',
+        mask: 'url("/claro-logo.svg") no-repeat center / contain',
+      }}
+    />
   );
 }

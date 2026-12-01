@@ -25,7 +25,15 @@ describe("containsMbi", () => {
 });
 
 describe("createReferralSchema", () => {
-  const ok = { first_name: " Ana ", last_name: "Perez", phone: "(305) 555-0100" };
+  const ok = {
+    first_name: " Ana ",
+    last_name: "Perez",
+    phone: "(305) 555-0100",
+    address_line1: "123 Main St",
+    city: "Miami",
+    state: "FL",
+    zip_code: "33101",
+  };
   it("normaliza telefono a E.164 y recorta nombres", () => {
     const r = createReferralSchema.parse(ok);
     expect(r.phone).toBe("+13055550100");

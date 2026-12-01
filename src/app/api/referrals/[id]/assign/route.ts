@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { handleError } from "@/lib/errors";
 import { json, parseId, readJson } from "@/lib/http";
 import { requireSession } from "@/lib/auth/guard";
+import { sendPendingReferralEmails } from "@/lib/email/referral-notices";
 import { assignSchema } from "@/lib/referrals/schemas";
 import { assignReferral } from "@/lib/referrals/service";
 
@@ -13,7 +15,10 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     const s = await requireSession(["maestro"]);
     const id = parseId(params.id);
     const body = assignSchema.parse(await readJson(req));
-    return json(await assignReferral(s, id, body.producer_id));
+    const result = await assignReferral(s, id, body.producer_id);
+    // Correo al productor (sin datos del paciente), despues de responder para no demorar la asignacion.
+    after(() => sendPendingReferralEmails({ referralId: id }).catch((e) => console.error("[email] aviso de referido", e)));
+    return json(result);
   } catch (e) {
     return handleError(e);
   }

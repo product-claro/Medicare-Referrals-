@@ -21,3 +21,15 @@
       hover:bg-brand-700 disabled:opacity-50;
   }
 }
+
+/* Marca: el AppShell del Claro One Kit (v2.12) dibuja un cuadrado de color fijo como logo y no
+   acepta otro. Mientras el kit no lo permita (deuda del DS), lo reemplazamos por el logo de Claro
+   Insurance con una mascara: conserva el color primario del tema. El cuadrado es el unico span
+   decorativo vacio seguido del titulo. */
+.rf-shell span[aria-hidden="true"]:empty:has(+ span) {
+  width: 86px !important;
+  height: 28px !important;
+  border-radius: 0 !important;
+  -webkit-mask: url("/claro-logo.svg") no-repeat center / contain;
+  mask: url("/claro-logo.svg") no-repeat center / contain;
+}

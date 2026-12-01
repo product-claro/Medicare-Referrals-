@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Alert, Button, Form, Input, Select, Space } from "antd";
 import { fmt, type MasterReferral, type ProducerOption, type UiText } from "./types";
 
 interface Props {
@@ -87,76 +88,71 @@ export function AssignControl({
   }
 
   if (options.length === 0) {
-    return <p className="text-sm text-slate-500">{a.no_producers}</p>;
+    return <Alert type="info" showIcon title={a.no_producers} />;
   }
 
   const label = mode === "assign" ? a.assign : a.reassign;
   const busyLabel = mode === "assign" ? a.assigning : a.reassigning;
 
+  const select = (
+    <Select
+      id={`${id}-p`}
+      aria-label={a.producer_label}
+      value={producerId || undefined}
+      onChange={(v: string | undefined) => setProducerId(v ?? "")}
+      disabled={busy}
+      placeholder={a.placeholder}
+      showSearch={{ optionFilterProp: "label" }}
+      allowClear
+      style={{ width: "100%", minWidth: compact ? 160 : undefined }}
+      popupMatchSelectWidth={false}
+      options={options.map((p) => ({
+        value: p.id,
+        label: fmt(a.option, {
+          name: p.full_name,
+          type: text.producerType[p.producer_type],
+          load: p.open_load,
+        }),
+      }))}
+    />
+  );
+
+  const button = (
+    <Button type="primary" onClick={submit} disabled={!producerId || busy} loading={busy}>
+      {busy ? busyLabel : label}
+    </Button>
+  );
+
   return (
-    <div className="space-y-2">
-      <div className={`flex gap-2 ${compact ? "flex-col sm:flex-row" : "flex-col sm:flex-row sm:items-end"}`}>
-        <div className="min-w-0 flex-1">
-          <label htmlFor={`${id}-p`} className={compact ? "sr-only" : "mb-1 block text-sm font-medium"}>
-            {a.producer_label}
-          </label>
-          <select
-            id={`${id}-p`}
-            value={producerId}
-            onChange={(e) => setProducerId(e.target.value)}
-            disabled={busy}
-            className="input"
-          >
-            <option value="">{a.placeholder}</option>
-            {options.map((p) => (
-              <option key={p.id} value={p.id}>
-                {fmt(a.option, {
-                  name: p.full_name,
-                  type: text.producerType[p.producer_type],
-                  load: p.open_load,
-                })}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!producerId || busy}
-          className="btn-primary sm:w-auto sm:min-w-[8rem]"
-        >
-          {busy ? busyLabel : label}
-        </button>
-      </div>
-
-      {withNote && (
-        <div>
-          <label htmlFor={`${id}-n`} className="mb-1 block text-sm font-medium">
-            {a.note_label}
-          </label>
-          <input
-            id={`${id}-n`}
-            value={note}
-            maxLength={500}
-            onChange={(e) => setNote(e.target.value)}
-            disabled={busy}
-            className="input"
-            autoComplete="off"
-          />
-          <p className="mt-1 text-xs text-slate-500">{a.note_hint}</p>
-        </div>
+    <Space orientation="vertical" size="small" style={{ width: "100%" }}>
+      {compact ? (
+        <Space.Compact block>
+          {select}
+          {button}
+        </Space.Compact>
+      ) : (
+        <Form layout="vertical" component="div" requiredMark={false}>
+          <Form.Item label={a.producer_label} htmlFor={`${id}-p`} style={{ marginBottom: 12 }}>
+            {select}
+          </Form.Item>
+          {withNote && (
+            <Form.Item label={a.note_label} htmlFor={`${id}-n`} extra={a.note_hint} style={{ marginBottom: 12 }}>
+              <Input
+                id={`${id}-n`}
+                value={note}
+                maxLength={500}
+                onChange={(e) => setNote(e.target.value)}
+                disabled={busy}
+                autoComplete="off"
+              />
+            </Form.Item>
+          )}
+          {button}
+        </Form>
       )}
 
-      {error && (
-        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          {error}
-        </p>
-      )}
-      {okMsg && (
-        <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900">
-          {okMsg}
-        </p>
-      )}
-    </div>
+      {error && <Alert role="alert" type="warning" showIcon title={error} />}
+      {okMsg && <Alert role="status" type="success" showIcon title={okMsg} />}
+    </Space>
   );
 }

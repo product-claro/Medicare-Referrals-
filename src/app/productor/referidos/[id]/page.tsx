@@ -1,4 +1,7 @@
-import Link from "next/link";
+import { Alert, Button, Card, Descriptions, Flex } from "antd";
+import { formatAddress } from "@/lib/address";
+import { ArrowLeft, Phone } from "lucide-react";
+import { TINTA, TIPO } from "@arc2-0/claro-one-kit";
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/lib/auth/guard";
 import { ApiError } from "@/lib/errors";
@@ -7,7 +10,8 @@ import { getReferral, listNotEnrolledReasons } from "@/lib/referrals/service";
 import { isFinal } from "@/lib/referrals/transitions";
 import { i18nFor } from "@/i18n/server";
 import { formatDateTime, formatPhone, formatYmd } from "@/i18n/format";
-import { StatusBadge } from "@/components/status-badge";
+import { ReferralStatusTag } from "@/components/referral-status-tag";
+import { NavButton } from "../../nav-button";
 import { ReferralWork } from "./referral-work";
 import type { ProducerReferral } from "../../types";
 
@@ -37,51 +41,59 @@ export default async function ProductorReferidoDetalle(props: { params: Promise<
       }));
   const reasonLabel = r.close_reason ? (locale === "en" ? r.close_reason.label_en : r.close_reason.label_es) : null;
 
-  const row = (label: string, value: React.ReactNode) =>
-    value ? (
-      <div className="flex flex-col gap-0.5 border-b border-slate-100 py-3 last:border-0">
-        <dt className="text-xs text-slate-500">{label}</dt>
-        <dd className="text-base">{value}</dd>
-      </div>
-    ) : null;
+  // Solo se muestran los datos que existen (igual que antes); la API decide que campos trae.
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: dt.patient, value: `${r.first_name} ${r.last_name}` },
+    {
+      label: dt.phone,
+      value: (
+        <Button type="link" href={`tel:${r.phone}`} icon={<Phone size={16} aria-hidden />} style={{ paddingInline: 0, minHeight: 44, fontWeight: 600 }}>
+          {formatPhone(r.phone)}
+        </Button>
+      ),
+    },
+    { label: dt.address, value: formatAddress(r.address) },
+    { label: dt.clinic, value: r.clinic.name },
+    { label: dt.attempts, value: String(r.contact_attempts) },
+    ...(r.assigned_at ? [{ label: dt.assigned_on, value: formatDateTime(r.assigned_at, locale) }] : []),
+    ...(r.status === "inscrito"
+      ? [
+          { label: dt.plan, value: r.plan_name },
+          { label: dt.enrollment_date, value: formatYmd(r.enrollment_date, locale) },
+          { label: dt.effective_date, value: formatYmd(r.effective_date, locale) },
+        ]
+      : []),
+    ...(r.status === "no_inscrito" ? [{ label: dt.reason, value: reasonLabel }] : []),
+    { label: dt.reason_detail, value: r.close_reason_detail },
+    ...(r.closed_at ? [{ label: dt.closed_on, value: formatDateTime(r.closed_at, locale) }] : []),
+  ].filter((x) => Boolean(x.value));
 
   return (
-    <div className="space-y-4">
-      <Link href="/productor" className="inline-flex min-h-touch items-center text-base font-medium text-brand-700">
-        &larr; {dt.back}
-      </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-xl font-semibold">{tr("producer.detail.title", { ref_code: r.ref_code })}</h1>
-        <StatusBadge status={r.status} label={d.status[r.status]} />
+    <div style={{ maxWidth: 880, display: "flex", flexDirection: "column", gap: 16 }}>
+      <div>
+        <NavButton type="link" href="/productor" icon={<ArrowLeft size={16} aria-hidden />} style={{ paddingInline: 0, minHeight: 44 }}>
+          {dt.back}
+        </NavButton>
       </div>
+      <Flex wrap justify="space-between" align="flex-start" gap={12}>
+        <h1 style={{ ...TIPO.headingL, color: TINTA.primario, margin: 0 }}>{tr("producer.detail.title", { ref_code: r.ref_code })}</h1>
+        <ReferralStatusTag status={r.status} label={d.status[r.status]} />
+      </Flex>
 
-      <dl className="rounded-xl border border-slate-200 bg-white px-4">
-        {row(dt.patient, `${r.first_name} ${r.last_name}`)}
-        {row(
-          dt.phone,
-          <a href={`tel:${r.phone}`} className="inline-flex min-h-touch items-center font-semibold text-brand-700 underline">
-            {formatPhone(r.phone)}
-          </a>,
-        )}
-        {row(dt.clinic, r.clinic.name)}
-        {row(dt.attempts, String(r.contact_attempts))}
-        {r.assigned_at && row(dt.assigned_on, formatDateTime(r.assigned_at, locale))}
-        {r.status === "inscrito" && (
-          <>
-            {row(dt.plan, r.plan_name)}
-            {row(dt.enrollment_date, formatYmd(r.enrollment_date, locale))}
-            {row(dt.effective_date, formatYmd(r.effective_date, locale))}
-          </>
-        )}
-        {r.status === "no_inscrito" && row(dt.reason, reasonLabel)}
-        {row(dt.reason_detail, r.close_reason_detail)}
-        {r.closed_at && row(dt.closed_on, formatDateTime(r.closed_at, locale))}
-      </dl>
+      <Card size="small">
+        <Descriptions
+          layout="vertical"
+          size="small"
+          colon={false}
+          column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2 }}
+          items={rows.map((x, i) => ({ key: String(i), label: x.label, children: x.value }))}
+        />
+      </Card>
 
-      <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{dt.medicare_note}</p>
+      <Alert type="warning" showIcon role="note" title={dt.medicare_note} />
 
       {final ? (
-        <p className="text-sm text-slate-600">{d.producer.work.closed_note}</p>
+        <Alert type="info" showIcon role="status" title={d.producer.work.closed_note} />
       ) : (
         <ReferralWork
           key={`${r.id}-${r.version}`}

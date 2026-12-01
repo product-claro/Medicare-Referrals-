@@ -47,6 +47,11 @@ export async function createReferral(s: AuthSession, input: CreateReferralInput)
           firstName: input.first_name,
           lastName: input.last_name,
           phone: input.phone,
+          addressLine1: input.address_line1,
+          addressLine2: input.address_line2 ?? null,
+          city: input.city,
+          state: input.state,
+          zipCode: input.zip_code,
         },
         select: { id: true, refNumber: true, status: true },
       }),
@@ -78,7 +83,7 @@ export async function listReferrals(s: AuthSession, q: ListQuery) {
     loadReasons(),
   ]);
   return {
-    items: rows.map((r) => serializeReferral(r, s.role, reasons)),
+    items: rows.map((r) => serializeReferral(r, s.role, reasons, { clinicAdmin: s.clinicAdmin })),
     page: q.page,
     page_size: q.page_size,
     total,
@@ -106,7 +111,7 @@ export async function searchReferrals(s: AuthSession, q: SearchInput) {
     loadReasons(),
   ]);
   return {
-    items: rows.map((r) => serializeReferral(r, s.role, reasons)),
+    items: rows.map((r) => serializeReferral(r, s.role, reasons, { clinicAdmin: s.clinicAdmin })),
     page: q.page,
     page_size: q.page_size,
     total,
@@ -127,7 +132,7 @@ export async function listUnassigned(s: AuthSession) {
   const now = Date.now();
   return {
     items: rows.map((r) => ({
-      ...serializeReferral(r, s.role, reasons),
+      ...serializeReferral(r, s.role, reasons, { clinicAdmin: s.clinicAdmin }),
       waiting_minutes: Math.max(0, Math.floor((now - r.createdAt.getTime()) / 60_000)),
     })),
     total: rows.length,
@@ -137,7 +142,7 @@ export async function listUnassigned(s: AuthSession) {
 // ---------------------------------------------------------------- detalle y auditoria
 export async function getReferral(s: AuthSession, id: string) {
   const [row, reasons] = await Promise.all([fetchScoped(prisma, s, id), loadReasons()]);
-  return serializeReferral(row, s.role, reasons);
+  return serializeReferral(row, s.role, reasons, { clinicAdmin: s.clinicAdmin });
 }
 
 export async function listEvents(s: AuthSession, id: string) {
@@ -188,7 +193,7 @@ export async function assignReferral(s: AuthSession, id: string, producerId: str
     }
     return fetchScoped(tx, s, id);
   });
-  return serializeReferral(row, s.role, await loadReasons());
+  return serializeReferral(row, s.role, await loadReasons(), { clinicAdmin: s.clinicAdmin });
 }
 
 // Valida que el referido sea visible, este abierto y (si se pide) la version coincida.
@@ -224,7 +229,7 @@ export async function reassignReferral(
     },
     { note: input.note },
   );
-  return serializeReferral(row, s.role, await loadReasons());
+  return serializeReferral(row, s.role, await loadReasons(), { clinicAdmin: s.clinicAdmin });
 }
 
 // ---------------------------------------------------------------- intentos de contacto
@@ -246,7 +251,7 @@ export async function registerAttempt(
     },
     { note: input.note },
   );
-  return serializeReferral(row, s.role, await loadReasons());
+  return serializeReferral(row, s.role, await loadReasons(), { clinicAdmin: s.clinicAdmin });
 }
 
 // ---------------------------------------------------------------- cierre (criterios 6 y 7)
@@ -291,7 +296,7 @@ export async function closeReferral(s: AuthSession, id: string, input: CloseInpu
     },
     { note },
   );
-  return serializeReferral(row, s.role, await loadReasons());
+  return serializeReferral(row, s.role, await loadReasons(), { clinicAdmin: s.clinicAdmin });
 }
 
 // ---------------------------------------------------------------- vista del productor
@@ -310,7 +315,7 @@ export async function listMyReferrals(s: AuthSession) {
     loadReasons(),
   ]);
   const items = rows
-    .map((r) => serializeReferral(r, s.role, reasons))
+    .map((r) => serializeReferral(r, s.role, reasons, { clinicAdmin: s.clinicAdmin }))
     .sort((a, b) => (WORK_RANK[a.status] ?? 9) - (WORK_RANK[b.status] ?? 9));
   return { items, total: items.length };
 }

@@ -3,6 +3,7 @@ import { containsMbi } from "../mbi";
 import { isValidYmd } from "../dates";
 import { MIN_PASSWORD_LENGTH } from "../auth/password";
 import { ALL_STATUSES } from "./transitions";
+import { US_STATES } from "../address";
 
 // Todos los schemas son .strict(): llaves desconocidas (mbi, medicare_number, medicaid...) -> 400 unknown_field_rejected.
 
@@ -53,11 +54,21 @@ export const phone = z
 const status = z.enum(ALL_STATUSES);
 
 // ---------- Crear (clinica) ----------
+export const zipCode = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{5}(-[0-9]{4})?$/, "invalid_zip");
+
 export const createReferralSchema = z
   .object({
     first_name: freeText(1, 80),
     last_name: freeText(1, 80),
     phone,
+    address_line1: freeText(3, 200),
+    address_line2: freeText(1, 80).optional(),
+    city: freeText(2, 80),
+    state: z.enum(US_STATES, { errorMap: () => ({ message: "invalid_state" }) }),
+    zip_code: zipCode,
     form_duration_ms: z.number().int().min(0).max(86_400_000).optional(),
   })
   .strict();
@@ -185,6 +196,9 @@ export const updateProducerSchema = z
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: "empty_update", path: ["_"] });
+
+// Usuario de acceso para un productor existente que se dio de alta sin correo.
+export const createProducerUserSchema = z.object({ email, initial_password: initialPassword }).strict();
 
 export const activeFilterQuery = (def: "true" | "all") =>
   z.object({ active: z.enum(["true", "false", "all"]).default(def) }).strict();
