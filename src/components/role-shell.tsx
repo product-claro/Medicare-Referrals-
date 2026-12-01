@@ -21,6 +21,7 @@ const ICONOS_POR_RUTA: Record<string, typeof Inbox> = {
   "/clinica": ClipboardPlus,
   "/clinica/referidos": ListChecks,
   "/productor": ListChecks,
+  "/productor/estadisticas": BarChart3,
   "/productor/avisos": Bell,
 };
 
@@ -49,6 +50,7 @@ export function RoleShell({ title, subtitle, items, locale, logoutLabel, languag
   const navItems: NavNode[] = items.map((i) => ({ key: i.key, label: i.label, icon: ICONOS_POR_RUTA[i.key] }));
 
   return (
+    <div className="rf-shell">
     <AppShell
       title={title}
       collapsed={collapsed}
@@ -75,5 +77,6 @@ export function RoleShell({ title, subtitle, items, locale, logoutLabel, languag
     >
       <div className="p-4">{children}</div>
     </AppShell>
+    </div>
   );
 }

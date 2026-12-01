@@ -129,6 +129,7 @@ model User {
   referralsAssigned Referral[]      @relation("ReferralAssignedBy")
   referralsClosed   Referral[]      @relation("ReferralClosedBy")
   referralEvents    ReferralEvent[]
+  tokens            UserToken[]
 
   @@index([clinicId], map: "ix_users_clinic")
   @@map("users")
@@ -148,6 +149,22 @@ model Session {
 
   @@index([userId], map: "ix_sessions_user_active")
   @@map("sessions")
+}
+
+// Enlace de un solo uso (invitacion o restablecimiento de contrasena). Solo se guarda el hash.
+model UserToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  purpose   String // invite | reset (CHECK en la migracion)
+  tokenHash String    @unique @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "ix_user_tokens_user_open")
+  @@map("user_tokens")
 }
 
 model CloseReason {
@@ -172,6 +189,12 @@ model Referral {
   firstName          String         @map("first_name")
   lastName           String         @map("last_name")
   phone              String // E.164
+  // Direccion (CHECK sin MBI en la migracion). Opcional en la base; la API la exige al crear.
+  addressLine1       String?        @map("address_line1")
+  addressLine2       String?        @map("address_line2")
+  city               String?
+  state              String? // 2 letras (FL)
+  zipCode            String?        @map("zip_code")
   status             ReferralStatus @default(nuevo)
   producerId         String?        @map("producer_id") @db.Uuid
   contactAttempts    Int            @default(0) @map("contact_attempts")

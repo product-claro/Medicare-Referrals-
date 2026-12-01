@@ -4,7 +4,7 @@ import { ReferralForm } from "./referral-form";
 
 export const dynamic = "force-dynamic";
 
-// Criterio UI 1: registrar un paciente en menos de 1 minuto desde el telefono. Solo 3 campos.
+// Criterio UI 1: registrar un paciente en menos de 1 minuto desde el telefono: nombre, telefono y direccion.
 export default async function ClinicaHome() {
   const s = await requirePageSession(["clinica"]);
   const { d } = await i18nFor(s.locale);
@@ -18,6 +18,13 @@ export default async function ClinicaHome() {
         lastName: f.last_name,
         phone: f.phone,
         phoneHint: f.phone_hint,
+        addressLine1: f.address_line1,
+        addressLine1Placeholder: f.address_line1_placeholder,
+        addressLine2: f.address_line2,
+        city: f.city,
+        state: f.state,
+        zip: f.zip,
+        invalidZip: f.invalid_zip,
         note: f.no_medicare_note,
         submit: f.submit,
         submitting: f.submitting,

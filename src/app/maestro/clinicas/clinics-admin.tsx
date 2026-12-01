@@ -1,13 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { App, Button, Form, Input, Space, Tag } from "antd";
+import type { ColumnsType } from "antd/es/table";
+import { Plus, Upload as UploadIcon } from "lucide-react";
+import { Ico, Tabla, VacioConMotivo } from "@arc2-0/claro-one-kit";
+import { CreateModal, callApi, fill, useToggleActive } from "@/components/admin/admin-actions";
+import { BulkUploadModal } from "@/components/admin/bulk-upload-modal";
 import { fmt, type ClinicRow, type UiText } from "../types";
 
 interface Props {
   initial: ClinicRow[];
   text: UiText;
+}
+
+interface ClinicImportRow {
+  row: number;
+  status: "created" | "error";
+  name?: string;
+  email?: string;
+  temp_password?: string;
+  error_code?: string;
+  error_fields?: Record<string, string>;
+}
+
+interface CreateValues {
+  name: string;
+  full_name: string;
+  email: string;
+  initial_password?: string;
 }
 
 function errorText(code: string | undefined, text: UiText): string {
@@ -17,208 +40,198 @@ function errorText(code: string | undefined, text: UiText): string {
 
 export function ClinicsAdmin({ initial, text }: Props) {
   const router = useRouter();
+  const { message } = App.useApp();
   const c = text.m.clinics;
+  const common = text.common;
+  const toggle = useToggleActive(common);
 
-  const [name, setName] = useState("");
-  const [adminName, setAdminName] = useState("");
-  const [adminEmail, setAdminEmail] = useState("");
-  const [initialPassword, setInitialPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [okMsg, setOkMsg] = useState<string | null>(null);
-  const [tempNote, setTempNote] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<ClinicRow | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
 
-  async function submitCreate() {
-    if (busy || !name.trim() || !adminName.trim() || !adminEmail.trim()) return;
-    setBusy(true);
-    setError(null);
-    setOkMsg(null);
-    setTempNote(null);
-    try {
-      const res = await fetch("/api/clinics", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          full_name: adminName.trim(),
-          email: adminEmail.trim(),
-          ...(initialPassword.trim() ? { initial_password: initialPassword.trim() } : {}),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(errorText(data?.error?.code, text));
-        setBusy(false);
-        return;
-      }
-      setOkMsg(c.created_ok);
-      if (data.user?.temp_password && data.user?.email) {
-        setTempNote(fmt(c.temp_password_note, { email: data.user.email, password: data.user.temp_password }));
-      }
-      setName("");
-      setAdminName("");
-      setAdminEmail("");
-      setInitialPassword("");
-      setBusy(false);
-      router.refresh();
-    } catch {
-      setError(text.errors.internal_error ?? "Error");
-      setBusy(false);
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? initial.filter((r) => r.name.toLowerCase().includes(q)) : initial;
+  }, [initial, query]);
+
+  async function setActive(row: ClinicRow, active: boolean): Promise<boolean> {
+    const { ok, data } = await callApi(`/api/clinics/${row.id}`, "PATCH", { active });
+    if (!ok) {
+      message.error(errorText(data?.error?.code, text));
+      return false;
     }
+    router.refresh();
+    return true;
   }
 
-  async function toggleActive(row: ClinicRow) {
-    try {
-      const res = await fetch(`/api/clinics/${row.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active: !row.active }),
-      });
-      if (res.ok) router.refresh();
-    } catch {
-      // silencioso: el estado visible no cambia si falla, el maestro puede reintentar
+  const statusTag = (row: ClinicRow) => (
+    <Tag color={row.active ? "success" : "default"}>{row.active ? c.active : c.inactive}</Tag>
+  );
+
+  const actions = (row: ClinicRow) => (
+    <Space wrap size="small">
+      <Link href={`/maestro/clinicas/${row.id}`}>
+        <Button size="small">{c.open}</Button>
+      </Link>
+      <Button size="small" onClick={() => setEditing(row)}>
+        {common.edit}
+      </Button>
+      <Button
+        size="small"
+        danger={row.active}
+        onClick={() =>
+          toggle({
+            name: row.name,
+            active: row.active,
+            consequence: common.confirm_deactivate_clinic,
+            run: () => setActive(row, !row.active),
+          })
+        }
+      >
+        {row.active ? c.deactivate : c.activate}
+      </Button>
+    </Space>
+  );
+
+  const columns: ColumnsType<ClinicRow> = [
+    {
+      title: c.col_name,
+      key: "name",
+      sorter: (a, b) => a.name.localeCompare(b.name),
+      render: (_, r) => <Link href={`/maestro/clinicas/${r.id}`}>{r.name}</Link>,
+    },
+    { title: c.col_users, key: "users", align: "right", render: (_, r) => r.users_count ?? 0 },
+    { title: c.col_referrals, key: "referrals", align: "right", render: (_, r) => r.referrals_count ?? 0 },
+    { title: c.col_status, key: "status", render: (_, r) => statusTag(r) },
+    { title: c.col_actions, key: "actions", render: (_, r) => actions(r) },
+  ];
+
+  async function create(v: CreateValues) {
+    const { ok, data } = await callApi("/api/clinics", "POST", {
+      name: v.name.trim(),
+      full_name: v.full_name.trim(),
+      email: v.email.trim(),
+      ...(v.initial_password?.trim() ? { initial_password: v.initial_password.trim() } : {}),
+    });
+    if (!ok) return { error: errorText(data?.error?.code, text) };
+    if (data.user?.invite_sent && data.user?.email) {
+      return { tempNote: fmt(text.common.invite_sent_note, { email: data.user.email }) };
     }
+    if (data.user?.temp_password && data.user?.email) {
+      return { tempNote: fmt(c.temp_password_note, { email: data.user.email, password: data.user.temp_password }) };
+    }
+    return {};
   }
+
+  async function rename(v: { name: string }) {
+    if (!editing) return {};
+    const { ok, data } = await callApi(`/api/clinics/${editing.id}`, "PATCH", { name: v.name.trim() });
+    if (!ok) return { error: errorText(data?.error?.code, text) };
+    return {};
+  }
+
+  const p = text.m.producers; // textos genericos de la carga masiva (plantilla, resultados)
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-lg font-semibold">{c.form_title}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-sm font-medium">{c.name}</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} disabled={busy} className="input" maxLength={200} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">{c.admin_name}</span>
-            <input value={adminName} onChange={(e) => setAdminName(e.target.value)} disabled={busy} className="input" maxLength={160} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">{c.admin_email}</span>
-            <input
-              type="email"
-              value={adminEmail}
-              onChange={(e) => setAdminEmail(e.target.value)}
-              disabled={busy}
-              className="input"
-              autoComplete="off"
-            />
-          </label>
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-sm font-medium">{text.common.initial_password_label}</span>
-            <input
-              type="text"
-              value={initialPassword}
-              onChange={(e) => setInitialPassword(e.target.value)}
-              disabled={busy}
-              className="input"
-              autoComplete="off"
-              maxLength={200}
-            />
-            <span className="mt-1 block text-xs text-slate-500">{text.common.initial_password_hint}</span>
-          </label>
-        </div>
-        <button
-          type="button"
-          onClick={submitCreate}
-          disabled={busy || !name.trim() || !adminName.trim() || !adminEmail.trim()}
-          className="btn-primary sm:w-auto sm:min-w-[10rem]"
-        >
-          {busy ? c.submitting : c.submit}
-        </button>
-        {error && (
-          <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            {error}
-          </p>
-        )}
-        {okMsg && (
-          <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900">
-            {okMsg}
-          </p>
-        )}
-        {tempNote && (
-          <p role="status" className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">
-            {tempNote}
-          </p>
-        )}
-      </section>
+    <>
+      <Tabla<ClinicRow>
+        rowKey="id"
+        titulo={c.list_title}
+        toolbar={
+          <Space wrap>
+            <Input.Search allowClear placeholder={common.search} onChange={(e) => setQuery(e.target.value)} style={{ width: 240 }} />
+            <Button icon={<Ico de={UploadIcon} />} onClick={() => setBulkOpen(true)}>
+              {c.bulk_title}
+            </Button>
+            <Button type="primary" icon={<Ico de={Plus} />} onClick={() => setCreateOpen(true)}>
+              {c.form_title}
+            </Button>
+          </Space>
+        }
+        columns={columns}
+        dataSource={rows}
+        pagination={rows.length > 20 ? { pageSize: 20 } : false}
+        locale={{ emptyText: <VacioConMotivo sinTarjeta titulo={c.list_title} motivo={c.empty} /> }}
+        tarjeta={{
+          primario: (r) => r.name,
+          nombre: (r) => r.name,
+          estado: (r) => statusTag(r),
+          datos: (r) => [
+            { etiqueta: c.col_users, valor: r.users_count ?? 0 },
+            { etiqueta: c.col_referrals, valor: r.referrals_count ?? 0 },
+          ],
+          acciones: (r) => actions(r),
+          alAbrir: (r) => router.push(`/maestro/clinicas/${r.id}`),
+        }}
+      />
 
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-lg font-semibold">{c.list_title}</h2>
-        {initial.length === 0 ? (
-          <p className="text-sm text-slate-600">{c.empty}</p>
-        ) : (
-          <>
-            {/* Movil: tarjetas apiladas */}
-            <div className="space-y-2 sm:hidden">
-              {initial.map((row) => (
-                <div key={row.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <Link href={`/maestro/clinicas/${row.id}`} className="font-medium text-brand-700 underline hover:no-underline">
-                      {row.name}
-                    </Link>
-                    <span className={row.active ? "text-green-700" : "text-slate-500"}>
-                      {row.active ? c.active : c.inactive}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-slate-600">
-                    {c.col_users}: {row.users_count ?? 0} &middot; {c.col_referrals}: {row.referrals_count ?? 0}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(row)}
-                    className="mt-2 min-h-touch w-full rounded border border-slate-300 bg-white text-sm font-medium hover:bg-brand-50"
-                  >
-                    {row.active ? c.deactivate : c.activate}
-                  </button>
-                </div>
-              ))}
-            </div>
+      <CreateModal<CreateValues>
+        open={createOpen}
+        title={c.form_title}
+        submitLabel={c.submit}
+        submittingLabel={c.submitting}
+        createdOk={c.created_ok}
+        common={common}
+        submit={create}
+        onClose={(created) => {
+          setCreateOpen(false);
+          if (created) router.refresh();
+        }}
+      >
+        <Form.Item name="name" label={c.name} rules={[{ required: true, whitespace: true, message: c.name }]}>
+          <Input maxLength={200} />
+        </Form.Item>
+        <Form.Item name="full_name" label={c.admin_name} rules={[{ required: true, whitespace: true, message: c.admin_name }]}>
+          <Input maxLength={160} />
+        </Form.Item>
+        <Form.Item name="email" label={c.admin_email} rules={[{ required: true, type: "email", message: c.admin_email }]}>
+          <Input type="email" autoComplete="off" />
+        </Form.Item>
+        <Form.Item name="initial_password" label={common.initial_password_label} extra={common.initial_password_hint}>
+          <Input autoComplete="off" maxLength={200} />
+        </Form.Item>
+      </CreateModal>
 
-            {/* Escritorio: tabla */}
-            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 sm:block">
-              <table className="w-full border-collapse">
-                <thead className="border-b border-slate-200 bg-slate-50">
-                  <tr>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{c.col_name}</th>
-                    <th scope="col" className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">{c.col_users}</th>
-                    <th scope="col" className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">{c.col_referrals}</th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{c.col_status}</th>
-                    <th scope="col" className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{c.col_actions}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {initial.map((row) => (
-                    <tr key={row.id}>
-                      <th scope="row" className="px-3 py-2 text-left text-sm font-medium">
-                        <Link href={`/maestro/clinicas/${row.id}`} className="text-brand-700 underline hover:no-underline">
-                          {row.name}
-                        </Link>
-                      </th>
-                      <td className="px-3 py-2 text-right text-sm tabular-nums">{row.users_count ?? 0}</td>
-                      <td className="px-3 py-2 text-right text-sm tabular-nums">{row.referrals_count ?? 0}</td>
-                      <td className="px-3 py-2 text-sm">
-                        <span className={row.active ? "text-green-700" : "text-slate-500"}>
-                          {row.active ? c.active : c.inactive}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-sm">
-                        <button
-                          type="button"
-                          onClick={() => toggleActive(row)}
-                          className="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium hover:bg-brand-50"
-                        >
-                          {row.active ? c.deactivate : c.activate}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
-    </div>
+      <CreateModal<{ name: string }>
+        open={editing !== null}
+        title={editing ? fill(common.edit_title, { name: editing.name }) : ""}
+        submitLabel={common.save}
+        submittingLabel={common.save}
+        createdOk={common.saved_ok}
+        common={common}
+        initialValues={editing ? { name: editing.name } : undefined}
+        submit={rename}
+        onClose={(saved) => {
+          setEditing(null);
+          if (saved) router.refresh();
+        }}
+      >
+        <Form.Item name="name" label={c.name} rules={[{ required: true, whitespace: true, message: c.name }]}>
+          <Input maxLength={200} />
+        </Form.Item>
+      </CreateModal>
+
+      <BulkUploadModal<ClinicImportRow>
+        open={bulkOpen}
+        templateHref="/api/clinics/template"
+        uploadUrl="/api/clinics/bulk"
+        texts={{ ...p, title: c.bulk_title, hint: c.bulk_hint, close: common.close }}
+        detail={(r) =>
+          r.status === "created"
+            ? r.temp_password && r.email
+              ? fmt(c.bulk_created_note, { name: r.name ?? "", email: r.email, password: r.temp_password })
+              : r.name
+            : r.error_fields
+              ? Object.values(r.error_fields).join("; ")
+              : errorText(r.error_code, text)
+        }
+        errorText={(code) => errorText(code, text)}
+        onClose={(changed) => {
+          setBulkOpen(false);
+          if (changed) router.refresh();
+        }}
+      />
+    </>
   );
 }

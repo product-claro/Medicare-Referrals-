@@ -13,6 +13,7 @@ export default async function ProductorLayout({ children }: { children: React.Re
 
   const items: NavItem[] = [
     { key: "/productor", label: d.producer.nav.referrals },
+    { key: "/productor/estadisticas", label: d.producer.nav.stats },
     { key: "/productor/avisos", label: unread > 0 ? `${d.producer.nav.notices} (${unread})` : d.producer.nav.notices },
   ];
 

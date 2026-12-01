@@ -9,12 +9,14 @@ export interface MasterReferral {
   first_name: string;
   last_name: string;
   phone: string;
+  address: import("@/lib/address").Address | null;
   status: ReferralStatusValue;
   clinic: { id: string; name: string };
   created_at: string;
   version: number;
   contact_attempts: number;
   producer: { id: string; full_name: string; producer_type: "dependiente" | "independiente"; phone: string | null } | null;
+  created_by?: { id: string; full_name: string };
   waiting_minutes?: number;
 }
 

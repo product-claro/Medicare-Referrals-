@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { formatAddress } from "@/lib/address";
 import { notFound } from "next/navigation";
+import { Alert, Card, Descriptions, Timeline } from "antd";
 import { requirePageSession } from "@/lib/auth/guard";
 import { ApiError } from "@/lib/errors";
 import { parseId } from "@/lib/http";
@@ -8,7 +10,7 @@ import { listProducers } from "@/lib/directory";
 import { getReferral, listEvents, loadReasons } from "@/lib/referrals/service";
 import { i18nFor } from "@/i18n/server";
 import { formatDateTime, formatPhone, formatYmd } from "@/i18n/format";
-import { StatusBadge } from "@/components/status-badge";
+import { ReferralStatusTag } from "@/components/referral-status-tag";
 import { AssignControl } from "../../assign-control";
 import type { MasterReferral, ProducerOption, UiText } from "../../types";
 
@@ -28,6 +30,7 @@ interface Detail extends MasterReferral {
 }
 
 // Detalle completo con linea de tiempo de auditoria y reasignacion.
+// Componente de servidor: usa antd directo (sin `Componente.Sub`, que no cruza al cliente).
 export default async function MaestroReferidoDetalle(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const s = await requirePageSession(["maestro"]);
@@ -53,74 +56,94 @@ export default async function MaestroReferidoDetalle(props: { params: Promise<{ 
   const roleLabel = (role: string) =>
     role === "clinica" ? m.detail.role_clinica : role === "maestro" ? m.detail.role_maestro : m.detail.role_productor;
 
-  const row = (label: string, value: React.ReactNode) =>
-    value ? (
-      <div className="flex flex-col gap-0.5 border-b border-slate-100 py-3 last:border-0 sm:flex-row sm:gap-4">
-        <dt className="text-xs text-slate-500 sm:w-48 sm:shrink-0 sm:pt-0.5 sm:text-sm">{label}</dt>
-        <dd className="text-base">{value}</dd>
-      </div>
-    ) : null;
+  // Solo las filas con valor (igual que antes: una fila vacia no se muestra).
+  const rows: Array<[string, React.ReactNode]> = [
+    [m.detail.patient, `${r.first_name} ${r.last_name}`],
+    [m.detail.phone, formatPhone(r.phone)],
+    [m.detail.address, formatAddress(r.address) || null],
+    [m.detail.clinic, r.clinic.name],
+    [m.detail.producer, r.producer ? `${r.producer.full_name} (${d.producer_type[r.producer.producer_type]})` : null],
+    [m.detail.producer_phone, r.producer?.phone ? formatPhone(r.producer.phone) : null],
+    [m.detail.attempts, r.status === "nuevo" ? null : String(r.contact_attempts)],
+    [
+      m.detail.registered_on,
+      `${formatDateTime(r.created_at, locale, tz)} ${tr("master.detail.by", { actor: r.created_by.full_name })}`,
+    ],
+    [
+      m.detail.assigned_on,
+      r.assigned_at
+        ? `${formatDateTime(r.assigned_at, locale, tz)}${
+            r.assigned_by ? ` ${tr("master.detail.by", { actor: r.assigned_by.full_name })}` : ""
+          }`
+        : null,
+    ],
+    ...(r.status === "inscrito"
+      ? ([
+          [m.detail.plan, r.plan_name],
+          [m.detail.enrollment_date, formatYmd(r.enrollment_date, locale)],
+          [m.detail.effective_date, formatYmd(r.effective_date, locale)],
+        ] as Array<[string, React.ReactNode]>)
+      : []),
+    [m.detail.reason, r.status === "no_inscrito" ? reasonLabel(r.close_reason) : null],
+    [m.detail.reason_detail, r.close_reason_detail],
+    [
+      m.detail.closed_on,
+      r.closed_at
+        ? `${formatDateTime(r.closed_at, locale, tz)}${
+            r.closed_by ? ` ${tr("master.detail.by", { actor: r.closed_by.full_name })}` : ""
+          }`
+        : null,
+    ],
+  ];
+  const detailItems = rows
+    .filter(([, value]) => Boolean(value))
+    .map(([label, value]) => ({ key: label, label, children: value }));
 
   const mode = r.status === "nuevo" ? "assign" : ["asignado", "contactado", "sin_contacto"].includes(r.status) ? "reassign" : null;
 
+  const timelineItems = events.map((e) => {
+    const reason = e.close_reason_code ? reasonLabel(reasons.get(e.close_reason_code)) : null;
+    return {
+      key: e.id,
+      color: "blue",
+      content: (
+        <div>
+          <div style={{ fontWeight: 500 }}>{m.events[e.event_type]}</div>
+          <div style={{ fontSize: 12, color: "var(--claro-text-secondary, #4B5563)" }}>
+            {formatDateTime(e.occurred_at, locale, tz)} &middot;{" "}
+            {tr("master.detail.by", { actor: `${e.actor.full_name} (${roleLabel(e.actor.role)})` })}
+          </div>
+          {e.to_producer && <div>{tr("master.detail.to_producer", { producer: e.to_producer.full_name })}</div>}
+          {e.from_producer && (
+            <div style={{ fontSize: 12, color: "var(--claro-text-secondary, #4B5563)" }}>
+              {tr("master.detail.from_producer", { producer: e.from_producer.full_name })}
+            </div>
+          )}
+          {reason && <div>{tr("master.detail.reason_label", { reason })}</div>}
+          {e.detail && <div>{e.detail}</div>}
+        </div>
+      ),
+    };
+  });
+
   return (
     <div className="space-y-4">
-      <Link href="/maestro/referidos" className="inline-flex min-h-touch items-center text-base font-medium text-brand-700">
+      <Link href="/maestro/referidos" className="inline-flex min-h-touch items-center text-base font-medium">
         &larr; {m.detail.back}
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">{tr("master.detail.title", { ref_code: r.ref_code })}</h1>
-        <StatusBadge status={r.status} label={d.status[r.status]} />
+        <ReferralStatusTag status={r.status} label={d.status[r.status]} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4">
-          <dl className="rounded-xl border border-slate-200 bg-white px-4">
-            {row(m.detail.patient, `${r.first_name} ${r.last_name}`)}
-            {row(m.detail.phone, formatPhone(r.phone))}
-            {row(m.detail.clinic, r.clinic.name)}
-            {row(
-              m.detail.producer,
-              r.producer
-                ? `${r.producer.full_name} (${d.producer_type[r.producer.producer_type]})`
-                : null,
-            )}
-            {row(m.detail.producer_phone, r.producer?.phone ? formatPhone(r.producer.phone) : null)}
-            {row(m.detail.attempts, r.status === "nuevo" ? null : String(r.contact_attempts))}
-            {row(
-              m.detail.registered_on,
-              `${formatDateTime(r.created_at, locale, tz)} ${tr("master.detail.by", { actor: r.created_by.full_name })}`,
-            )}
-            {r.assigned_at &&
-              row(
-                m.detail.assigned_on,
-                `${formatDateTime(r.assigned_at, locale, tz)}${
-                  r.assigned_by ? ` ${tr("master.detail.by", { actor: r.assigned_by.full_name })}` : ""
-                }`,
-              )}
-            {r.status === "inscrito" && (
-              <>
-                {row(m.detail.plan, r.plan_name)}
-                {row(m.detail.enrollment_date, formatYmd(r.enrollment_date, locale))}
-                {row(m.detail.effective_date, formatYmd(r.effective_date, locale))}
-              </>
-            )}
-            {r.status === "no_inscrito" && row(m.detail.reason, reasonLabel(r.close_reason))}
-            {row(m.detail.reason_detail, r.close_reason_detail)}
-            {r.closed_at &&
-              row(
-                m.detail.closed_on,
-                `${formatDateTime(r.closed_at, locale, tz)}${
-                  r.closed_by ? ` ${tr("master.detail.by", { actor: r.closed_by.full_name })}` : ""
-                }`,
-              )}
-          </dl>
+          <Card>
+            <Descriptions column={1} size="small" items={detailItems} />
+          </Card>
 
-          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-base font-semibold">
-              {mode === "assign" ? m.detail.assign_title : m.detail.reassign_title}
-            </h2>
+          <Card title={mode === "assign" ? m.detail.assign_title : m.detail.reassign_title}>
             {mode ? (
               <AssignControl
                 key={`${r.id}-${r.version}`}
@@ -133,43 +156,18 @@ export default async function MaestroReferidoDetalle(props: { params: Promise<{ 
                 withNote={mode === "reassign"}
               />
             ) : (
-              <p className="text-sm text-slate-600">{m.detail.closed_note}</p>
+              <Alert type="info" showIcon title={m.detail.closed_note} />
             )}
-          </section>
+          </Card>
         </div>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="mb-3 text-base font-semibold">{m.detail.timeline_title}</h2>
+        <Card title={m.detail.timeline_title}>
           {events.length === 0 ? (
-            <p className="text-sm text-slate-600">{m.detail.timeline_empty}</p>
+            <p style={{ margin: 0, color: "var(--claro-text-secondary, #4B5563)" }}>{m.detail.timeline_empty}</p>
           ) : (
-            <ol className="space-y-4 border-l-2 border-slate-200 pl-4">
-              {events.map((e) => {
-                const reason = e.close_reason_code ? reasonLabel(reasons.get(e.close_reason_code)) : null;
-                return (
-                  <li key={e.id} className="relative">
-                    <span className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600" aria-hidden="true" />
-                    <p className="text-sm font-medium">{m.events[e.event_type]}</p>
-                    <p className="text-xs text-slate-500">
-                      {formatDateTime(e.occurred_at, locale, tz)} &middot;{" "}
-                      {tr("master.detail.by", { actor: `${e.actor.full_name} (${roleLabel(e.actor.role)})` })}
-                    </p>
-                    {e.to_producer && (
-                      <p className="text-sm">{tr("master.detail.to_producer", { producer: e.to_producer.full_name })}</p>
-                    )}
-                    {e.from_producer && (
-                      <p className="text-xs text-slate-500">
-                        {tr("master.detail.from_producer", { producer: e.from_producer.full_name })}
-                      </p>
-                    )}
-                    {reason && <p className="text-sm">{tr("master.detail.reason_label", { reason })}</p>}
-                    {e.detail && <p className="text-sm text-slate-700">{e.detail}</p>}
-                  </li>
-                );
-              })}
-            </ol>
+            <Timeline items={timelineItems} />
           )}
-        </section>
+        </Card>
       </div>
     </div>
   );

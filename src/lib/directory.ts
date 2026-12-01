@@ -4,6 +4,7 @@ import { ApiError } from "./errors";
 import { hashPassword } from "./auth/password";
 import { generateTempPassword } from "./auth/temp-password";
 import { OPEN_STATUSES } from "./referrals/transitions";
+import { inviteOrTempPassword } from "./email/account-emails";
 
 // Productores y clinicas (selectores y altas del maestro). Todo queda en audit_log.
 
@@ -73,6 +74,7 @@ export async function createProducer(
     email?: string;
     initial_password?: string;
   },
+  opts: { invite?: boolean } = {},
 ) {
   const { passwordHash, tempPasswordToShow } = input.email
     ? await resolveInitialPassword(input.initial_password)
@@ -98,7 +100,7 @@ export async function createProducer(
             }
           : {}),
       },
-      include: { user: { select: { id: true, email: true, active: true } } },
+      include: { user: { select: { id: true, email: true, active: true, fullName: true, locale: true } } },
     });
     await tx.auditLog.create({
       data: { actorUserId, action: "producer.created", entityType: "producer", entityId: p.id },
@@ -110,10 +112,11 @@ export async function createProducer(
     }
     return p;
   });
-  return {
-    ...producerView(result),
-    ...(tempPasswordToShow && result.user ? { temp_password: tempPasswordToShow } : {}), // se muestra una sola vez
-  };
+  // Con correo configurado le llega una invitacion para crear su contrasena; si no, la temporal se muestra una vez.
+  const access = result.user
+    ? await inviteOrTempPassword({ ...result.user, role: "productor" }, tempPasswordToShow, opts.invite ?? true)
+    : {};
+  return { ...producerView(result), ...access };
 }
 
 export async function updateProducer(
@@ -156,6 +159,42 @@ export async function updateProducer(
   return producerView(updated);
 }
 
+// Crea el usuario de acceso de un productor que se dio de alta sin correo. Un productor tiene a lo sumo
+// un usuario (producer_id es unico en users): si ya tiene, 409 producer_has_user.
+export async function createProducerUser(
+  actorUserId: string,
+  producerId: string,
+  input: { email: string; initial_password?: string },
+) {
+  const producer = await prisma.producer.findUnique({
+    where: { id: producerId },
+    select: { id: true, fullName: true, user: { select: { id: true } } },
+  });
+  if (!producer) throw new ApiError(404, "not_found");
+  if (producer.user) throw new ApiError(409, "producer_has_user");
+  const { passwordHash, tempPasswordToShow } = await resolveInitialPassword(input.initial_password);
+  const user = await prisma.$transaction(async (tx) => {
+    const u = await tx.user.create({
+      data: {
+        email: input.email,
+        fullName: producer.fullName,
+        role: "productor",
+        producerId,
+        passwordHash,
+        mustChangePassword: true,
+      },
+    });
+    await tx.auditLog.create({
+      data: { actorUserId, action: "user.created", entityType: "user", entityId: u.id, data: { role: "productor", producer_id: producerId } },
+    });
+    return u;
+  });
+  return {
+    user: { id: user.id, email: user.email, active: user.active },
+    ...(await inviteOrTempPassword(user, tempPasswordToShow)),
+  };
+}
+
 // ---------------------------------------------------------------- clinicas
 function clinicView(c: { id: string; name: string; active: boolean; _count?: { users: number; referrals: number } }) {
   return {
@@ -178,6 +217,7 @@ export async function listClinics(active: ActiveFilter) {
 export async function createClinic(
   actorUserId: string,
   input: { name: string; email: string; full_name: string; initial_password?: string },
+  opts: { invite?: boolean } = {},
 ) {
   const { passwordHash, tempPasswordToShow } = await resolveInitialPassword(input.initial_password);
   const clinic = await prisma.$transaction(async (tx) => {
@@ -196,7 +236,7 @@ export async function createClinic(
           },
         },
       },
-      include: { users: { select: { id: true, email: true } } },
+      include: { users: { select: { id: true, email: true, fullName: true, role: true, locale: true } } },
     });
     await tx.auditLog.create({ data: { actorUserId, action: "clinic.created", entityType: "clinic", entityId: c.id } });
     const u = c.users[0];
@@ -208,7 +248,10 @@ export async function createClinic(
     return c;
   });
   const u = clinic.users[0];
-  return { ...clinicView(clinic), user: u && { id: u.id, email: u.email, temp_password: tempPasswordToShow } };
+  return {
+    ...clinicView(clinic),
+    user: u && { id: u.id, email: u.email, ...(await inviteOrTempPassword(u, tempPasswordToShow, opts.invite ?? true)) },
+  };
 }
 
 export async function getClinic(id: string) {
@@ -278,7 +321,7 @@ export async function createClinicUser(
     });
     return u;
   });
-  return { ...clinicUserView(user), temp_password: tempPasswordToShow };
+  return { ...clinicUserView(user), ...(await inviteOrTempPassword(user, tempPasswordToShow)) };
 }
 
 // Generico para cualquier rol: activa o desactiva un usuario. El llamador decide que hacer con la
@@ -379,7 +422,7 @@ export async function createMaster(
     });
     return u;
   });
-  return { ...masterView(user), temp_password: tempPasswordToShow };
+  return { ...masterView(user), ...(await inviteOrTempPassword(user, tempPasswordToShow)) };
 }
 
 // Promueve o quita el "administrador maestro" (puede crear y administrar otras cuentas de maestro).

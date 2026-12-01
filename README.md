@@ -132,6 +132,23 @@ Estados: `nuevo -> asignado -> contactado | sin_contacto -> inscrito | no_inscri
 - Solo se asigna a productores individuales (dependiente / independiente), nunca a agencias. La asignacion es manual.
 - Logs estructurados sin nombres, telefonos ni cuerpos de request.
 
+## Correo (Resend)
+
+Variables: `RESEND_API_KEY` y `EMAIL_FROM` (ver `.env.example`). Se usa la API HTTP de Resend, sin dependencias.
+
+- **Invitacion al crear un usuario** (clinica, productor, maestro): le llega un enlace de un solo uso a
+  `/activar` (vence en 72 h) para crear su contrasena. Si el correo sale, la pantalla ya no muestra la
+  contrasena temporal; si no sale (sin configurar o Resend lo rechaza), se muestra como antes.
+  Las cargas masivas por Excel no envian invitaciones (siguen mostrando las contrasenas temporales).
+- **Restablecer contrasena**: el maestro puede "Enviar enlace por correo" (vence en 2 h) o fijarla a mano.
+- **Aviso al productor** cuando le asignan o le quitan un referido: solo el codigo `R-xxxxxx` y el enlace,
+  nunca datos del paciente. Se envia justo despues de asignar; `/api/cron/notifications` (GET o POST con
+  `Authorization: Bearer CRON_SECRET`) reintenta los que fallaron en las ultimas 24 h.
+- Los tokens se guardan como hash SHA-256 en `user_tokens`; usar uno anula los demas del usuario y cierra
+  sus sesiones.
+- En desarrollo sin `RESEND_API_KEY`, el correo (con el enlace) se escribe en la consola del servidor.
+- Plan gratis de Resend sin dominio verificado: solo entrega a la direccion de la cuenta de Resend.
+
 ## Idiomas (es / en)
 
 Diccionarios JSON en `src/i18n/dictionaries/{es,en}.json` (es es la fuente de verdad; `en` debe tener las mismas llaves y placeholders,

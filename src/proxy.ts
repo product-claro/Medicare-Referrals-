@@ -9,6 +9,7 @@ import {
   verifySessionToken,
   type Role,
 } from "@/lib/auth/session";
+import { devRoleSwitcherEnabled } from "@/lib/dev/role-switcher";
 
 // Primera barrera: sin tocar la base. La autorizacion real es requireSession() en cada handler / pagina.
 
@@ -18,9 +19,10 @@ const PAGE_PREFIX_ROLE: Array<[string, Role]> = [
   ["/productor", "productor"],
 ];
 
-const PUBLIC_PAGES = new Set(["/login"]);
-const PUBLIC_API = new Set(["/api/auth/login", "/api/health", "/api/me/locale"]);
+const PUBLIC_PAGES = new Set(["/login", "/activar"]);
+const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/activate", "/api/health", "/api/me/locale"]);
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const MULTIPART_API = new Set(["/api/producers/bulk", "/api/clinics/bulk"]);
 
 function json(status: number, code: string) {
   return NextResponse.json({ error: { code } }, { status });
@@ -37,10 +39,17 @@ export async function proxy(req: NextRequest) {
     const origin = req.headers.get("origin");
     if (!allowed || origin !== allowed) return json(403, "origin_not_allowed");
     const ct = req.headers.get("content-type");
-    if (ct && !ct.toLowerCase().startsWith("application/json")) return json(415, "unsupported_media_type");
+    // Excepcion: las cargas masivas suben un .xlsx como multipart/form-data.
+    const multipartOk = MULTIPART_API.has(pathname) && ct?.toLowerCase().startsWith("multipart/form-data");
+    if (ct && !multipartOk && !ct.toLowerCase().startsWith("application/json")) {
+      return json(415, "unsupported_media_type");
+    }
   }
 
-  if (isCron || PUBLIC_API.has(pathname) || PUBLIC_PAGES.has(pathname)) return NextResponse.next();
+  // Selector de rol de desarrollo: sus rutas responden 404 solas si esta desactivado (ver lib/dev).
+  const isDevSwitcher = pathname.startsWith("/api/dev/") && devRoleSwitcherEnabled();
+
+  if (isCron || isDevSwitcher || PUBLIC_API.has(pathname) || PUBLIC_PAGES.has(pathname)) return NextResponse.next();
 
   const payload = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
   if (!payload) {
@@ -76,5 +85,6 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Los .svg de /public (logo) son estaticos y publicos: el login los necesita sin sesion.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.svg$).*)"],
 };

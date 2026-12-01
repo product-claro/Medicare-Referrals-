@@ -196,7 +196,16 @@ async function main() {
   } else {
     for (const item of SAMPLE_REFERRALS) {
       const clinicSession = clinicRecords[item.clinic]!.session;
-      const created = await createReferral(clinicSession, { first_name: item.first, last_name: item.last, phone: item.phone });
+      // Direccion de ejemplo (ficticia) para que los referidos sembrados se vean como los reales.
+      const created = await createReferral(clinicSession, {
+        first_name: item.first,
+        last_name: item.last,
+        phone: item.phone,
+        address_line1: `${100 + SAMPLE_REFERRALS.indexOf(item)} Ejemplo St`,
+        city: "Miami",
+        state: "FL",
+        zip_code: "33101",
+      });
 
       if (item.producer === undefined) continue;
       const producer = producerRecords[item.producer]!;

@@ -8,6 +8,7 @@ export interface ProducerReferral {
   first_name: string;
   last_name: string;
   phone: string;
+  address: import("@/lib/address").Address | null;
   status: ReferralStatusValue;
   clinic: { id: string; name: string };
   created_at: string;

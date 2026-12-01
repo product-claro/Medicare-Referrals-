@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { requirePageSession } from "@/lib/auth/guard";
 import { listNotifications, markAllRead } from "@/lib/notifications";
 import { i18nFor } from "@/i18n/server";
 import { formatDateTime } from "@/i18n/format";
+import { NotificationList } from "./notification-list";
 
 export const dynamic = "force-dynamic";
 
@@ -29,36 +29,16 @@ export default async function AvisosPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">{n.title}</h1>
-      {items.length === 0 ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600">{n.empty}</p>
-      ) : (
-        <ul className="space-y-3">
-          {items.map((it) => (
-            <li
-              key={it.id}
-              className={`rounded-xl border p-4 ${it.read_at ? "border-slate-200 bg-white" : "border-brand-300 bg-brand-50"}`}
-            >
-              <p className="text-base">
-                {!it.read_at && (
-                  <span className="mr-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{n.new}</span>
-                )}
-                {text(it.kind, it.params)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{formatDateTime(it.created_at, locale)}</p>
-              {it.kind === "referral_assigned" && it.referral_id && (
-                <Link
-                  href={`/productor/referidos/${it.referral_id}`}
-                  className="mt-2 inline-flex min-h-touch items-center font-medium text-brand-700 underline"
-                >
-                  {n.open_referral}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <NotificationList
+      items={items.map((it) => ({
+        id: String(it.id),
+        text: text(it.kind, it.params),
+        createdIso: it.created_at,
+        createdText: formatDateTime(it.created_at, locale),
+        unread: !it.read_at,
+        referralHref: it.kind === "referral_assigned" && it.referral_id ? `/productor/referidos/${it.referral_id}` : null,
+      }))}
+      text={{ title: n.title, empty: n.empty, new: n.new, open_referral: n.open_referral }}
+    />
   );
 }

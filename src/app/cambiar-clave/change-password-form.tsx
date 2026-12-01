@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogoutButton } from "@/components/logout-button";
+import { Alert, Button, Form, Input } from "antd";
+import { TIPO, TINTA } from "@arc2-0/claro-one-kit";
+import { AuthCard, ClaroMark } from "@/app/(public)/login/login-form";
 
 interface Labels {
   title: string;
@@ -16,16 +18,23 @@ interface Labels {
   errors: Record<string, string>;
 }
 
+interface Values {
+  current_password?: string;
+  new_password?: string;
+  confirm?: string;
+}
+
 export function ChangePasswordForm({ home, labels }: { home: string; labels: Labels }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  // Los campos conservan required/minLength nativos (el navegador valida antes de enviar, como antes);
+  // la coincidencia de las dos contrasenas nuevas se revisa aqui.
+  async function onSubmit(f: Values) {
     setError(null);
-    const f = new FormData(e.currentTarget);
-    if (f.get("new_password") !== f.get("confirm")) {
+    if (f.new_password !== f.confirm) {
       setError(labels.mismatch);
       return;
     }
@@ -34,7 +43,7 @@ export function ChangePasswordForm({ home, labels }: { home: string; labels: Lab
       const res = await fetch("/api/auth/password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ current_password: f.get("current_password"), new_password: f.get("new_password") }),
+        body: JSON.stringify({ current_password: f.current_password, new_password: f.new_password }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -51,40 +60,44 @@ export function ChangePasswordForm({ home, labels }: { home: string; labels: Lab
     }
   }
 
-  const input = "h-12 w-full rounded border border-gray-300 px-3 text-base";
+  // Igual que LogoutButton: revoca la sesion en el servidor y vuelve al login.
+  async function logout() {
+    setLeaving(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  }
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4 py-8">
-      <h1 className="mb-2 text-2xl font-semibold">{labels.title}</h1>
-      <p className="mb-6 text-sm text-gray-600">{labels.hint}</p>
-      <form onSubmit={onSubmit} className="space-y-4">
-        <label className="block">
-          <span className="mb-1 block text-sm">{labels.current}</span>
-          <input name="current_password" type="password" autoComplete="current-password" required className={input} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm">{labels.next}</span>
-          <input name="new_password" type="password" autoComplete="new-password" minLength={10} required className={input} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm">{labels.confirm}</span>
-          <input name="confirm" type="password" autoComplete="new-password" minLength={10} required className={input} />
-        </label>
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-12 w-full rounded bg-gray-900 text-base font-medium text-white disabled:opacity-60"
-        >
-          {labels.submit}
-        </button>
-      </form>
-      <div className="mt-6">
-        <LogoutButton label={labels.logout} />
+    <AuthCard>
+      <div style={{ marginBottom: 24 }}>
+        <ClaroMark />
       </div>
-    </main>
+      <h1 style={{ ...TIPO.headingL, color: TINTA.display, margin: 0 }}>{labels.title}</h1>
+      <p style={{ ...TIPO.bodyM, color: TINTA.secundario, margin: "4px 0 24px" }}>{labels.hint}</p>
+
+      <Form layout="vertical" requiredMark={false} onFinish={onSubmit} size="large">
+        <Form.Item name="current_password" label={labels.current}>
+          <Input.Password autoComplete="current-password" required />
+        </Form.Item>
+        <Form.Item name="new_password" label={labels.next}>
+          <Input.Password autoComplete="new-password" minLength={10} required />
+        </Form.Item>
+        <Form.Item name="confirm" label={labels.confirm}>
+          <Input.Password autoComplete="new-password" minLength={10} required />
+        </Form.Item>
+        {error && <Alert type="error" showIcon title={error} role="alert" style={{ marginBottom: 16 }} />}
+        <Button type="primary" htmlType="submit" size="large" block loading={busy}>
+          {labels.submit}
+        </Button>
+      </Form>
+
+      <Button block size="large" onClick={logout} loading={leaving} style={{ marginTop: 16 }}>
+        {labels.logout}
+      </Button>
+    </AuthCard>
   );
 }

@@ -8,8 +8,8 @@ import { createProducerSchema } from "./referrals/schemas";
 const MAX_ROWS = 500;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
-const HEADERS = ["Nombre completo", "Tipo (dependiente/independiente)", "NPN (opcional)", "Telefono (opcional)", "Correo (opcional)"];
-const EXAMPLE_ROW = ["Juan Perez", "dependiente", "1234567", "+13055551234", "juan.perez@ejemplo.com"];
+const HEADERS = ["Nombre completo", "Tipo (dependiente/independiente)", "NPN (opcional)", "Teléfono (opcional)", "Correo (opcional)"];
+const EXAMPLE_ROW = ["Juan Pérez", "dependiente", "1234567", "+13055551234", "juan.perez@ejemplo.com"];
 
 export async function buildProducerTemplate(): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
@@ -22,12 +22,12 @@ export async function buildProducerTemplate(): Promise<Buffer> {
   const info = wb.addWorksheet("Instrucciones");
   info.columns = [{ width: 100 }];
   info.addRows([
-    ["No incluyas numero de Medicare ni de Medicaid en ninguna columna; la fila se rechaza si lo detecta."],
+    ["No incluyas número de Medicare ni de Medicaid en ninguna columna; la fila se rechaza si lo detecta."],
     ["Columna B (Tipo) debe ser exactamente 'dependiente' o 'independiente'."],
-    ["El telefono, si lo llenas, debe tener formato internacional: +1 seguido del numero (ej. +13055551234)."],
-    ["El correo es opcional. Si lo llenas, se crea el usuario de acceso del productor con una contrasena temporal."],
-    ["Borra la fila de ejemplo (fila 2) antes de subir tu propio archivo, o dejala y se procesara como un productor mas."],
-    [`Maximo ${MAX_ROWS} filas por archivo.`],
+    ["El teléfono, si lo llenas, debe tener formato internacional: +1 seguido del número (ej. +13055551234)."],
+    ["El correo es opcional. Si lo llenas, se crea el usuario de acceso del productor con una contraseña temporal."],
+    ["Borra la fila de ejemplo (fila 2) antes de subir tu propio archivo, o déjala y se procesará como un productor más."],
+    [`Máximo ${MAX_ROWS} filas por archivo.`],
   ]);
 
   const buf = await wb.xlsx.writeBuffer();
@@ -111,7 +111,7 @@ export async function bulkCreateProducers(actorUserId: string, buf: Buffer): Pro
       continue;
     }
     try {
-      const created = await createProducer(actorUserId, parsed.data);
+      const created = await createProducer(actorUserId, parsed.data, { invite: false });
       results.push({
         row: excelRow,
         status: "created",
