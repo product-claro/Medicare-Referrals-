@@ -49,7 +49,7 @@ export default async function ProductorHome() {
         active_title: l.active_title,
         closed_title: l.closed_title,
         clinic: l.clinic,
-        call: l.call,
+        phone: l.phone,
         open: l.open,
       }}
     />

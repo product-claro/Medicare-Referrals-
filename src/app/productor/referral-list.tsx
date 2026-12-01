@@ -1,8 +1,8 @@
 "use client";
 
 import { Flex, Grid } from "antd";
-import { ChevronRight, Phone } from "lucide-react";
-import { AREA_TACTIL, BotonEjecutar, Ico, Pila, TarjetaSuave, TINTA, TIPO, VacioConMotivo } from "@arc2-0/claro-one-kit";
+import { ChevronRight } from "lucide-react";
+import { AREA_TACTIL, Ico, Pila, TarjetaSuave, TINTA, TIPO, VacioConMotivo } from "@arc2-0/claro-one-kit";
 import { ReferralStatusTag } from "@/components/referral-status-tag";
 import { NavButton } from "./nav-button";
 
@@ -27,7 +27,7 @@ export interface ReferralListText {
   active_title: string;
   closed_title: string;
   clinic: string;
-  call: string;
+  phone: string;
   open: string;
 }
 
@@ -47,7 +47,7 @@ export function ReferralList({
   actions?: React.ReactNode;
 }) {
   const screens = Grid.useBreakpoint();
-  // En el celular cada boton ocupa una linea completa (llamar arriba, blanco grande para el dedo); en escritorio, su ancho natural.
+  // En el celular el boton ocupa una linea completa (blanco grande para el dedo); en escritorio, su ancho natural.
   const mobile = screens.md === false;
   const btnStyle = mobile ? { ...AREA_TACTIL, flex: "1 1 100%" } : AREA_TACTIL;
 
@@ -61,16 +61,15 @@ export function ReferralList({
             <div style={{ ...TIPO.bodyS, color: TINTA.secundario, overflowWrap: "anywhere" }}>
               {text.clinic}: {r.clinic}
             </div>
+            {/* Solo el numero, sin enlace tel:: la app no esta integrada a ninguna telefonia. */}
+            <div style={{ ...TIPO.bodyS, color: TINTA.secundario }}>
+              {text.phone}: {r.phoneLabel}
+            </div>
             <div style={{ ...TIPO.bodyS, color: TINTA.tenue, marginTop: 2 }}>{r.meta}</div>
           </div>
           <ReferralStatusTag status={r.status} label={r.statusLabel} />
         </Flex>
         <Flex gap={8} wrap style={{ marginTop: 12 }}>
-          {!r.final && (
-            <BotonEjecutar size="large" href={`tel:${r.phone}`} icon={<Ico de={Phone} />} style={btnStyle}>
-              {text.call} {r.phoneLabel}
-            </BotonEjecutar>
-          )}
           {r.final ? (
             <NavButton
               type="link"
@@ -83,7 +82,13 @@ export function ReferralList({
               {text.open}
             </NavButton>
           ) : (
-            <NavButton size="large" href={`/productor/referidos/${r.id}`} aria-label={`${text.open} ${r.refCode}`} style={btnStyle}>
+            <NavButton
+              type="primary"
+              size="large"
+              href={`/productor/referidos/${r.id}`}
+              aria-label={`${text.open} ${r.refCode}`}
+              style={btnStyle}
+            >
               {text.open}
             </NavButton>
           )}

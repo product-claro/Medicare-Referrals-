@@ -1,6 +1,6 @@
-import { Alert, Button, Card, Descriptions, Flex } from "antd";
+import { Alert, Card, Descriptions, Flex } from "antd";
 import { formatAddress } from "@/lib/address";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { TINTA, TIPO } from "@arc2-0/claro-one-kit";
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/lib/auth/guard";
@@ -44,14 +44,7 @@ export default async function ProductorReferidoDetalle(props: { params: Promise<
   // Solo se muestran los datos que existen (igual que antes); la API decide que campos trae.
   const rows: { label: string; value: React.ReactNode }[] = [
     { label: dt.patient, value: `${r.first_name} ${r.last_name}` },
-    {
-      label: dt.phone,
-      value: (
-        <Button type="link" href={`tel:${r.phone}`} icon={<Phone size={16} aria-hidden />} style={{ paddingInline: 0, minHeight: 44, fontWeight: 600 }}>
-          {formatPhone(r.phone)}
-        </Button>
-      ),
-    },
+    { label: dt.phone, value: formatPhone(r.phone) },
     { label: dt.address, value: formatAddress(r.address) },
     { label: dt.clinic, value: r.clinic.name },
     { label: dt.attempts, value: String(r.contact_attempts) },
