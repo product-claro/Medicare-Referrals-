@@ -151,6 +151,8 @@ async function main() {
         fullName: c.userName,
         role: UserRole.clinica,
         clinicId: clinic.id,
+        // El usuario que se crea con la clinica es su administrador: ve todos los referidos de la clinica.
+        clinicAdmin: true,
         passwordHash,
         mustChangePassword: true,
       },
