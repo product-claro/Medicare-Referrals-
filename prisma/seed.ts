@@ -24,6 +24,8 @@ const PRODUCERS: { fullName: string; type: ProducerType; npn: string; phone: str
 ];
 
 const MASTER_EMAIL = "dave@claro-demo.example";
+// Administrador maestro (puede crear y administrar otras cuentas de maestro). Dave es maestro normal.
+const ADMIN_MASTER_EMAIL = "product@claroinsurance.com";
 
 // Plan de ~20 referidos de ejemplo, repartidos entre las 3 clinicas y los 4 productores,
 // cubriendo todos los estados del flujo. Indices: clinic -> CLINICS, producer -> PRODUCERS.
@@ -130,7 +132,19 @@ async function main() {
       email: MASTER_EMAIL,
       fullName: "Dave (Maestro)",
       role: UserRole.maestro,
-      // Administrador maestro: en pruebas tiene que poder crear y administrar otras cuentas de maestro.
+      superAdmin: false,
+      passwordHash,
+      mustChangePassword: true,
+    },
+  });
+  // Administrador maestro: la cuenta de producto, igual que en produccion.
+  await prisma.user.upsert({
+    where: { email: ADMIN_MASTER_EMAIL },
+    update: {},
+    create: {
+      email: ADMIN_MASTER_EMAIL,
+      fullName: "Producto (Administrador maestro)",
+      role: UserRole.maestro,
       superAdmin: true,
       passwordHash,
       mustChangePassword: true,
@@ -188,7 +202,7 @@ async function main() {
   }
 
   console.log(
-    `Seed base listo: 1 maestro, ${CLINICS.length} clinicas, ${PRODUCERS.length} productores (con usuarios).`,
+    `Seed base listo: 2 maestros (1 administrador), ${CLINICS.length} clinicas, ${PRODUCERS.length} productores (con usuarios).`,
   );
 
   // Referidos de ejemplo: solo si la tabla esta vacia, para que correr el seed varias veces no duplique.
