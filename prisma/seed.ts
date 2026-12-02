@@ -130,6 +130,8 @@ async function main() {
       email: MASTER_EMAIL,
       fullName: "Dave (Maestro)",
       role: UserRole.maestro,
+      // Administrador maestro: en pruebas tiene que poder crear y administrar otras cuentas de maestro.
+      superAdmin: true,
       passwordHash,
       mustChangePassword: true,
     },
