@@ -438,3 +438,49 @@ export async function setMasterSuperAdmin(actorUserId: string, userId: string, s
   });
   return masterView(updated);
 }
+
+// ---------------------------------------------------------------- todos los usuarios (solo lectura)
+export type UserRoleLabel = "super_admin" | "maestro" | "clinic_admin" | "clinic_staff" | "productor";
+
+/** Rol "efectivo" de una cuenta: el rol de la base mas su nivel (administrador maestro / de clinica). */
+export function roleLabel(u: { role: string; superAdmin: boolean; clinicAdmin: boolean }): UserRoleLabel {
+  if (u.role === "maestro") return u.superAdmin ? "super_admin" : "maestro";
+  if (u.role === "clinica") return u.clinicAdmin ? "clinic_admin" : "clinic_staff";
+  return "productor";
+}
+
+// Directorio de todas las cuentas con acceso, para que el maestro vea quien entra y con que rol.
+// No trae contrasenas ni datos de pacientes. Se administra desde Clinicas, Productores o Maestros.
+export async function listAllUsers() {
+  const users = await prisma.user.findMany({
+    orderBy: [{ role: "asc" }, { fullName: "asc" }],
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+      role: true,
+      superAdmin: true,
+      clinicAdmin: true,
+      active: true,
+      mustChangePassword: true,
+      lastLoginAt: true,
+      createdAt: true,
+      clinic: { select: { id: true, name: true, active: true } },
+      producer: { select: { id: true, fullName: true, active: true } },
+    },
+  });
+  return {
+    items: users.map((u) => ({
+      id: u.id,
+      email: u.email,
+      full_name: u.fullName,
+      role: roleLabel(u),
+      active: u.active,
+      must_change_password: u.mustChangePassword,
+      last_login_at: u.lastLoginAt?.toISOString() ?? null,
+      created_at: u.createdAt.toISOString(),
+      clinic: u.clinic && { id: u.clinic.id, name: u.clinic.name, active: u.clinic.active },
+      producer: u.producer && { id: u.producer.id, full_name: u.producer.fullName, active: u.producer.active },
+    })),
+  };
+}

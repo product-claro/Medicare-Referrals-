@@ -189,7 +189,8 @@
       "metrics": "Métricas",
       "producers": "Productores",
       "clinics": "Clínicas",
-      "masters": "Maestros"
+      "masters": "Maestros",
+      "users": "Usuarios"
     },
     "wait": {
       "minutes": "{n} min",
@@ -485,6 +486,33 @@
       "col_reason_detail": "Detalle del motivo",
       "col_closed": "Fecha de cierre",
       "col_address": "Dirección"
+    },
+    "users": {
+      "title": "Usuarios",
+      "subtitle": "Todas las personas con acceso a la plataforma y su rol. Para crear, restablecer contraseñas o desactivar, usa el enlace de cada fila.",
+      "search": "Buscar por nombre o correo",
+      "role": "Rol",
+      "status": "Estado",
+      "all": "Todos",
+      "col_name": "Nombre",
+      "col_email": "Correo",
+      "col_role": "Rol",
+      "col_belongs": "Clínica / productor",
+      "col_status": "Estado",
+      "col_last_login": "Último ingreso",
+      "col_manage": "Administrar",
+      "role_super_admin": "Administrador maestro",
+      "role_maestro": "Maestro",
+      "role_clinic_admin": "Administrador de clínica",
+      "role_clinic_staff": "Personal de clínica",
+      "role_productor": "Productor",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "pending_first_login": "Debe cambiar contraseña",
+      "never": "Nunca",
+      "manage": "Administrar",
+      "total": "{count} usuarios",
+      "empty": "No hay usuarios con estos filtros."
     }
   },
   "producer": {

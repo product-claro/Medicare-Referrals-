@@ -15,6 +15,7 @@ export default async function MaestroLayout({ children }: { children: React.Reac
     { key: "/maestro/metricas", label: d.master.nav.metrics },
     { key: "/maestro/productores", label: d.master.nav.producers },
     { key: "/maestro/clinicas", label: d.master.nav.clinics },
+    { key: "/maestro/usuarios", label: d.master.nav.users },
     ...(s.superAdmin ? [{ key: "/maestro/maestros", label: d.master.nav.masters }] : []),
   ];
 

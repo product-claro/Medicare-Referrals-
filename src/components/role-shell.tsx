@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Inbox, ListChecks, BarChart3, Users, Building2, ShieldCheck, ClipboardPlus, Bell } from "lucide-react";
+import { Inbox, ListChecks, BarChart3, Users, Building2, ShieldCheck, ClipboardPlus, Bell, UserCog } from "lucide-react";
 import { AppShell, MenuLateral, type ContextoMenu, type NavNode } from "@arc2-0/claro-one-kit";
 import { LogoutButton } from "./logout-button";
 import { LanguageSwitcher } from "./language-switcher";
@@ -17,6 +17,7 @@ const ICONOS_POR_RUTA: Record<string, typeof Inbox> = {
   "/maestro/metricas": BarChart3,
   "/maestro/productores": Users,
   "/maestro/clinicas": Building2,
+  "/maestro/usuarios": UserCog,
   "/maestro/maestros": ShieldCheck,
   "/clinica": ClipboardPlus,
   "/clinica/referidos": ListChecks,

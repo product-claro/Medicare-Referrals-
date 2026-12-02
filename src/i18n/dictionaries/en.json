@@ -189,7 +189,8 @@
       "metrics": "Metrics",
       "producers": "Producers",
       "clinics": "Clinics",
-      "masters": "Masters"
+      "masters": "Masters",
+      "users": "Users"
     },
     "wait": {
       "minutes": "{n} min",
@@ -485,6 +486,33 @@
       "col_reason_detail": "Reason detail",
       "col_closed": "Closed on",
       "col_address": "Address"
+    },
+    "users": {
+      "title": "Users",
+      "subtitle": "Everyone with access to the platform and their role. To create, reset passwords or deactivate, use each row's link.",
+      "search": "Search by name or email",
+      "role": "Role",
+      "status": "Status",
+      "all": "All",
+      "col_name": "Name",
+      "col_email": "Email",
+      "col_role": "Role",
+      "col_belongs": "Clinic / producer",
+      "col_status": "Status",
+      "col_last_login": "Last sign-in",
+      "col_manage": "Manage",
+      "role_super_admin": "Admin master",
+      "role_maestro": "Master",
+      "role_clinic_admin": "Clinic admin",
+      "role_clinic_staff": "Clinic staff",
+      "role_productor": "Producer",
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending_first_login": "Must change password",
+      "never": "Never",
+      "manage": "Manage",
+      "total": "{count} users",
+      "empty": "No users match these filters."
     }
   },
   "producer": {
