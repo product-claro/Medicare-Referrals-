@@ -29,7 +29,13 @@
     "send_reset_link": "Send link by email",
     "reset_link_hint": "They get a link to choose a new password (expires in 2 hours).",
     "reset_link_sent": "We sent the link to {email}.",
-    "reset_manual_hint": "Or set a new password manually and share it yourself:"
+    "reset_manual_hint": "Or set a new password manually and share it yourself:",
+    "view_as": {
+      "button": "View as",
+      "banner": "You are viewing as {name} (read only). Changes are not saved.",
+      "exit": "Back to master",
+      "started": "Opening {name}'s view…"
+    }
   },
   "auth": {
     "login_title": "Sign in",
@@ -116,7 +122,8 @@
     "email_send_failed": "The email could not be sent. Try again or set the password manually.",
     "user_inactive": "The user is deactivated.",
     "invalid_zip": "The ZIP code is not valid.",
-    "invalid_state": "The state is not valid."
+    "invalid_state": "The state is not valid.",
+    "view_as_read_only": "You are in “View as”: it is read only. Go back to master to make changes."
   },
   "clinic": {
     "nav": {

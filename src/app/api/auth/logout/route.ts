@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { handleError } from "@/lib/errors";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
 import { clientIp } from "@/lib/auth/request";
+import { VIEW_AS_COOKIE } from "@/lib/auth/view-as";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
     }
     const res = NextResponse.json({ ok: true });
     res.cookies.delete(SESSION_COOKIE);
+    res.cookies.delete(VIEW_AS_COOKIE);
     return res;
   } catch (e) {
     return handleError(e);

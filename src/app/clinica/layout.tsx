@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { i18nFor } from "@/i18n/server";
 import { RoleShellClientOnly as RoleShell } from "@/components/role-shell-dynamic";
 import type { NavItem } from "@/components/role-shell";
+import { fmt } from "@/app/maestro/types";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,11 @@ export default async function ClinicaLayout({ children }: { children: React.Reac
       locale={locale}
       logoutLabel={d.common.logout}
       languageLabel={d.common.language}
+      viewAs={
+        s.viewAs
+          ? { text: fmt(d.common.view_as.banner, { name: s.viewAs.targetName }), exitLabel: d.common.view_as.exit }
+          : undefined
+      }
     >
       {children}
     </RoleShell>

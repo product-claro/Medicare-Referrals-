@@ -29,7 +29,13 @@
     "send_reset_link": "Enviar enlace por correo",
     "reset_link_hint": "Le llega un enlace para que elija una contraseña nueva (vence en 2 horas).",
     "reset_link_sent": "Le enviamos el enlace a {email}.",
-    "reset_manual_hint": "O fija una contraseña nueva a mano y comunícasela tú:"
+    "reset_manual_hint": "O fija una contraseña nueva a mano y comunícasela tú:",
+    "view_as": {
+      "button": "Ver como",
+      "banner": "Estás viendo como {name} (solo lectura). Los cambios no se guardan.",
+      "exit": "Volver a maestro",
+      "started": "Abriendo la vista de {name}…"
+    }
   },
   "auth": {
     "login_title": "Entrar",
@@ -116,7 +122,8 @@
     "email_send_failed": "No se pudo enviar el correo. Intenta de nuevo o fija la contraseña a mano.",
     "user_inactive": "El usuario está desactivado.",
     "invalid_zip": "El código postal no es válido.",
-    "invalid_state": "El estado no es válido."
+    "invalid_state": "El estado no es válido.",
+    "view_as_read_only": "Estás en «Ver como»: es solo lectura. Vuelve a maestro para hacer cambios."
   },
   "clinic": {
     "nav": {

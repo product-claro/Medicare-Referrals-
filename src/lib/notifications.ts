@@ -23,9 +23,16 @@ function view(n: {
   };
 }
 
+// Con "Ver como" un productor se leen SUS avisos (solo lectura: marcar como leido esta bloqueado).
+function readerId(s: AuthSession): string | null {
+  return s.viewAs ? s.viewAs.targetUserId : s.userId;
+}
+
 export async function listNotifications(s: AuthSession, limit = 100) {
+  const reader = readerId(s);
+  if (!reader) return { items: [], unread: 0 };
   const rows = await prisma.notification.findMany({
-    where: { recipientUserId: s.userId },
+    where: { recipientUserId: reader },
     orderBy: { createdAt: "desc" },
     take: limit,
   });
@@ -35,7 +42,9 @@ export async function listNotifications(s: AuthSession, limit = 100) {
 }
 
 export async function unreadCount(s: AuthSession): Promise<number> {
-  return prisma.notification.count({ where: { recipientUserId: s.userId, readAt: null } });
+  const reader = readerId(s);
+  if (!reader) return 0;
+  return prisma.notification.count({ where: { recipientUserId: reader, readAt: null } });
 }
 
 export async function markRead(s: AuthSession, id: string) {

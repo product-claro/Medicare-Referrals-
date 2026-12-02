@@ -6,6 +6,7 @@ import { Inbox, ListChecks, BarChart3, Users, Building2, ShieldCheck, ClipboardP
 import { AppShell, MenuLateral, type ContextoMenu, type NavNode } from "@arc2-0/claro-one-kit";
 import { LogoutButton } from "./logout-button";
 import { LanguageSwitcher } from "./language-switcher";
+import { ViewAsBanner } from "./view-as";
 
 // Los componentes de icono no se pueden pasar de un Server Component a este Client Component (no
 // son datos planos serializables), asi que el layout del servidor solo manda {key, label} (texto
@@ -38,12 +39,14 @@ interface Props {
   locale: "es" | "en";
   logoutLabel: string;
   languageLabel: string;
+  /** "Ver como" activo: aviso fijo arriba con el boton para volver a maestro. */
+  viewAs?: { text: string; exitLabel: string };
   children: React.ReactNode;
 }
 
 // Chrome compartido por los 3 roles: AppShell + MenuLateral del kit de Claro One, en vez de la
 // barra superior con botones envueltos que se armaba a mano.
-export function RoleShell({ title, subtitle, items, locale, logoutLabel, languageLabel, children }: Props) {
+export function RoleShell({ title, subtitle, items, locale, logoutLabel, languageLabel, viewAs, children }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -76,6 +79,7 @@ export function RoleShell({ title, subtitle, items, locale, logoutLabel, languag
         </div>
       }
     >
+      {viewAs && <ViewAsBanner text={viewAs.text} exitLabel={viewAs.exitLabel} />}
       <div className="p-4">{children}</div>
     </AppShell>
     </div>

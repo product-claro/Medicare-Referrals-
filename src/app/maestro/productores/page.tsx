@@ -18,7 +18,7 @@ export default async function MaestroProductores() {
         <h1 className="text-xl font-semibold">{d.master.producers.title}</h1>
         <p className="mt-1 text-sm text-slate-600">{d.master.producers.subtitle}</p>
       </div>
-      <ProducersAdmin initial={producers.items as unknown as ProducerRow[]} text={text} />
+      <ProducersAdmin initial={producers.items as unknown as ProducerRow[]} text={text} canViewAs={s.superAdmin} />
     </div>
   );
 }

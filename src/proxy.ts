@@ -10,6 +10,7 @@ import {
   type Role,
 } from "@/lib/auth/session";
 import { devRoleSwitcherEnabled } from "@/lib/dev/role-switcher";
+import { VIEW_AS_COOKIE, VIEW_AS_WRITABLE_API, parseViewAs } from "@/lib/auth/view-as";
 
 // Primera barrera: sin tocar la base. La autorizacion real es requireSession() en cada handler / pagina.
 
@@ -62,10 +63,19 @@ export async function proxy(req: NextRequest) {
     return res;
   }
 
-  // Control grueso por prefijo: rol equivocado -> inicio de su rol.
+  // "Ver como" (solo maestro): la vista es de solo lectura. Basta con que la cookie exista para
+  // bloquear: una cookie falsa solo puede quitar permisos; darlos lo decide getSession() con la base.
+  const viewAs = payload.role === "maestro" ? parseViewAs(req.cookies.get(VIEW_AS_COOKIE)?.value) : null;
+  const viewing = viewAs && viewAs.sid === payload.sid ? viewAs : null;
+  if (viewing && isApi && MUTATING.has(req.method) && !VIEW_AS_WRITABLE_API.has(pathname)) {
+    return json(403, "view_as_read_only");
+  }
+
+  // Control grueso por prefijo: rol equivocado -> inicio de su rol. Con "ver como" el rol que se
+  // mira tambien pasa; la pagina vuelve a validar con requirePageSession().
   if (!isApi) {
     const match = PAGE_PREFIX_ROLE.find(([p]) => pathname === p || pathname.startsWith(p + "/"));
-    if (match && match[1] !== payload.role) {
+    if (match && match[1] !== payload.role && match[1] !== viewing?.kind) {
       const url = req.nextUrl.clone();
       url.pathname = ROLE_HOME[payload.role];
       url.search = "";

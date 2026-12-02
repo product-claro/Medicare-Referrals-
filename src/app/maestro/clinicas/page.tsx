@@ -18,7 +18,7 @@ export default async function MaestroClinicas() {
         <h1 className="text-xl font-semibold">{d.master.clinics.title}</h1>
         <p className="mt-1 text-sm text-slate-600">{d.master.clinics.subtitle}</p>
       </div>
-      <ClinicsAdmin initial={clinics.items as unknown as ClinicRow[]} text={text} />
+      <ClinicsAdmin initial={clinics.items as unknown as ClinicRow[]} text={text} canViewAs={s.superAdmin} />
     </div>
   );
 }

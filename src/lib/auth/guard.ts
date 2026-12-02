@@ -3,6 +3,19 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ApiError } from "@/lib/errors";
 import { ROLE_HOME, SESSION_COOKIE, sessionTtlSeconds, verifySessionToken, type Role } from "./session";
+import { VIEW_AS_COOKIE, parseViewAs, type ViewAsKind } from "./view-as";
+
+/** Presente cuando el administrador maestro esta usando "Ver como". */
+export interface ViewAs {
+  kind: ViewAsKind;
+  /** clinics.id o producers.id que se esta mirando. */
+  targetId: string;
+  targetName: string;
+  /** Usuario del productor (para ver sus avisos); null para clinicas o productores sin acceso. */
+  targetUserId: string | null;
+  /** Nombre real de quien mira (el maestro). userId de la sesion sigue siendo el suyo. */
+  realName: string;
+}
 
 export interface AuthSession {
   sessionId: string;
@@ -18,6 +31,8 @@ export interface AuthSession {
   email: string;
   locale: "es" | "en";
   mustChangePassword: boolean;
+  /** "Ver como" activo: role/clinicId/producerId son los de lo que se mira; userId sigue siendo el maestro. */
+  viewAs?: ViewAs;
 }
 
 const TOUCH_INTERVAL_MS = 60_000;
@@ -50,7 +65,7 @@ export async function getSession(): Promise<AuthSession | null> {
       .catch(() => undefined);
   }
 
-  return {
+  const real: AuthSession = {
     sessionId: row.id,
     userId: u.id,
     role: u.role,
@@ -62,6 +77,41 @@ export async function getSession(): Promise<AuthSession | null> {
     email: u.email,
     locale: u.locale,
     mustChangePassword: u.mustChangePassword,
+  };
+  if (u.role === "maestro" && u.superAdmin && !u.mustChangePassword) {
+    const view = parseViewAs((await cookies()).get(VIEW_AS_COOKIE)?.value);
+    if (view && view.sid === row.id) return (await applyViewAs(real, view.kind, view.id)) ?? real;
+  }
+  return real;
+}
+
+// Sesion efectiva de "Ver como": mismo alcance que un administrador de la clinica o que el productor.
+// Si lo que se mira ya no existe o esta inactivo, se ignora y queda la sesion real del maestro.
+export async function applyViewAs(real: AuthSession, kind: ViewAsKind, id: string): Promise<AuthSession | null> {
+  const base = { ...real, clinicId: null, producerId: null, clinicAdmin: false, superAdmin: false };
+  if (kind === "clinica") {
+    const c = await prisma.clinic.findUnique({ where: { id }, select: { id: true, name: true, active: true } });
+    if (!c?.active) return null;
+    return {
+      ...base,
+      role: "clinica",
+      clinicId: c.id,
+      clinicAdmin: true,
+      fullName: c.name,
+      viewAs: { kind, targetId: c.id, targetName: c.name, targetUserId: null, realName: real.fullName },
+    };
+  }
+  const p = await prisma.producer.findUnique({
+    where: { id },
+    select: { id: true, fullName: true, active: true, user: { select: { id: true } } },
+  });
+  if (!p?.active) return null;
+  return {
+    ...base,
+    role: "productor",
+    producerId: p.id,
+    fullName: p.fullName,
+    viewAs: { kind, targetId: p.id, targetName: p.fullName, targetUserId: p.user?.id ?? null, realName: real.fullName },
   };
 }
 

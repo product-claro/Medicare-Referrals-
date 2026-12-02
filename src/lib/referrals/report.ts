@@ -143,7 +143,7 @@ export async function buildReferralsReport(
 
   // Auditoria: quien descargo datos de pacientes, con que filtros y cuantas filas.
   await prisma.auditLog.create({
-    data: { actorUserId: s.userId, action: "referrals.exported", entityType: "referral", data: { ...q, role: s.role, rows: rows.length } },
+    data: { actorUserId: s.userId, action: "referrals.exported", entityType: "referral", data: { ...q, role: s.role, rows: rows.length, ...(s.viewAs ? { view_as: { kind: s.viewAs.kind, id: s.viewAs.targetId } } : {}) } },
   });
 
   const stamp = formatStamp(new Date(), tz).slice(0, 10);

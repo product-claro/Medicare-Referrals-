@@ -8,11 +8,14 @@ import { ChevronDown, Plus, Upload as UploadIcon } from "lucide-react";
 import { Ico, Tabla, VacioConMotivo } from "@arc2-0/claro-one-kit";
 import { CreateModal, ResetPasswordModal, callApi, fill, useToggleActive } from "@/components/admin/admin-actions";
 import { BulkUploadModal } from "@/components/admin/bulk-upload-modal";
+import { ViewAsButton } from "@/components/view-as";
 import { fmt, type ProducerImportRow, type ProducerRow, type UiText } from "../types";
 
 interface Props {
   initial: ProducerRow[];
   text: UiText;
+  /** Solo el administrador maestro puede usar "Ver como". */
+  canViewAs?: boolean;
 }
 
 interface ProducerValues {
@@ -29,7 +32,7 @@ function errorText(code: string | undefined, text: UiText): string {
   return text.errors[code] ?? text.errors.internal_error ?? code;
 }
 
-export function ProducersAdmin({ initial, text }: Props) {
+export function ProducersAdmin({ initial, text, canViewAs = false }: Props) {
   const router = useRouter();
   const { message } = App.useApp();
   const p = text.m.producers;
@@ -99,8 +102,20 @@ export function ProducersAdmin({ initial, text }: Props) {
     <Tag color={row.active ? "success" : "default"}>{row.active ? p.active : p.inactive}</Tag>
   );
 
+  const viewAs = (row: { id: string; active: boolean }) =>
+    canViewAs ? (
+      <ViewAsButton
+        kind="productor"
+        id={row.id}
+        label={c.view_as.button}
+        disabled={!row.active}
+        errorText={(code) => errorText(code, text)}
+      />
+    ) : null;
+
   const actions = (row: ProducerRow) => (
     <Space wrap size="small">
+      {viewAs(row)}
       <Button size="small" onClick={() => setEditing(row)}>
         {c.edit}
       </Button>
@@ -159,7 +174,7 @@ export function ProducersAdmin({ initial, text }: Props) {
     { title: p.col_phone, key: "phone", render: (_, r) => r.phone ?? "—" },
     { title: p.col_email, key: "email", render: (_, r) => emailCell(r) },
     { title: p.col_status, key: "status", render: (_, r) => statusTag(r) },
-    { title: p.col_actions, key: "actions", width: 200, render: (_, r) => actions(r) },
+    { title: p.col_actions, key: "actions", width: 300, render: (_, r) => actions(r) },
   ];
 
   async function create(v: ProducerValues) {

@@ -9,11 +9,14 @@ import { Plus, Upload as UploadIcon } from "lucide-react";
 import { Ico, Tabla, VacioConMotivo } from "@arc2-0/claro-one-kit";
 import { CreateModal, callApi, fill, useToggleActive } from "@/components/admin/admin-actions";
 import { BulkUploadModal } from "@/components/admin/bulk-upload-modal";
+import { ViewAsButton } from "@/components/view-as";
 import { fmt, type ClinicRow, type UiText } from "../types";
 
 interface Props {
   initial: ClinicRow[];
   text: UiText;
+  /** Solo el administrador maestro puede usar "Ver como". */
+  canViewAs?: boolean;
 }
 
 interface ClinicImportRow {
@@ -38,7 +41,7 @@ function errorText(code: string | undefined, text: UiText): string {
   return text.errors[code] ?? text.errors.internal_error ?? code;
 }
 
-export function ClinicsAdmin({ initial, text }: Props) {
+export function ClinicsAdmin({ initial, text, canViewAs = false }: Props) {
   const router = useRouter();
   const { message } = App.useApp();
   const c = text.m.clinics;
@@ -69,8 +72,20 @@ export function ClinicsAdmin({ initial, text }: Props) {
     <Tag color={row.active ? "success" : "default"}>{row.active ? c.active : c.inactive}</Tag>
   );
 
+  const viewAs = (row: { id: string; active: boolean }) =>
+    canViewAs ? (
+      <ViewAsButton
+        kind="clinica"
+        id={row.id}
+        label={common.view_as.button}
+        disabled={!row.active}
+        errorText={(code) => errorText(code, text)}
+      />
+    ) : null;
+
   const actions = (row: ClinicRow) => (
     <Space wrap size="small">
+      {viewAs(row)}
       <Link href={`/maestro/clinicas/${row.id}`}>
         <Button size="small">{c.open}</Button>
       </Link>
