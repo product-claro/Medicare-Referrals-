@@ -132,6 +132,16 @@ Estados: `nuevo -> asignado -> contactado | sin_contacto -> inscrito | no_inscri
 - Solo se asigna a productores individuales (dependiente / independiente), nunca a agencias. La asignacion es manual.
 - Logs estructurados sin nombres, telefonos ni cuerpos de request.
 
+## Ambiente de pruebas
+
+- Link: https://medicarereferrals-testing.vercel.app (rama `staging`, publico; pide el login de la app).
+- Base propia en Supabase: proyecto `medicare-referrals-testing`. Nunca comparte datos con produccion.
+- Variables en Vercel solo para la rama `staging`: `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET` y `APP_URL`.
+- Flujo: los cambios se suben a `staging`, se prueban en el link y luego pasan a `main` (produccion).
+- **Empezar de cero:** `npm run db:reset-testing` borra todos los datos de pruebas y vuelve a cargar los de
+  ejemplo (usuarios del seed, contrasena `SEED_DEFAULT_PASSWORD`). Usa `TESTING_DATABASE_URL` /
+  `TESTING_DIRECT_URL` de `.env.testing` (no se versiona) y se niega si la base no esta marcada como de pruebas.
+
 ## Correo (Resend)
 
 Variables: `RESEND_API_KEY` y `EMAIL_FROM` (ver `.env.example`). Se usa la API HTTP de Resend, sin dependencias.
