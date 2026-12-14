@@ -155,9 +155,7 @@
       "city": "Ciudad",
       "state": "Estado",
       "zip": "Código postal",
-      "invalid_zip": "Escribe un código postal de 5 dígitos.",
-      "event_name": "Evento (opcional)",
-      "event_name_hint": "Si el paciente viene de un evento de la clínica, escribe su nombre. Se mantiene al registrar otro."
+      "invalid_zip": "Escribe un código postal de 5 dígitos."
     },
     "list": {
       "title": "Mis referidos",
@@ -212,6 +210,30 @@
       "close": "Cerrar",
       "created_note": "{ref_code} · {name}",
       "fields_note": "Revisa: {fields}"
+    },
+    "register": {
+      "choose_title": "¿Qué quieres registrar?",
+      "choose_hint": "Elige cómo vas a registrar a los pacientes.",
+      "single_title": "Registrar paciente",
+      "single_hint": "Un paciente que llegó a la clínica. Llenas su formulario.",
+      "event_title": "Registrar pacientes de un evento",
+      "event_hint": "Asistentes a un evento de la clínica: los subes en Excel o los registras uno por uno.",
+      "event_name_title": "Pacientes de un evento",
+      "event_name_hint": "Primero escribe el nombre del evento. Todos los pacientes que registres quedarán ligados a él.",
+      "event_name_label": "Nombre del evento",
+      "event_name_placeholder": "Ej.: Feria de salud Hialeah, 12 dic",
+      "event_name_required": "Escribe el nombre del evento (mínimo 2 caracteres).",
+      "continue": "Continuar",
+      "back": "Volver",
+      "method_title": "¿Cómo vas a registrar a los asistentes?",
+      "change_event": "Cambiar evento",
+      "excel_title": "Cargar Excel",
+      "excel_hint": "Tienes la hoja de registro del evento. Descargas la plantilla, la llenas y la subes.",
+      "manual_title": "Registrar manualmente",
+      "manual_hint": "Registras a cada asistente con el formulario, uno tras otro.",
+      "manual_form_title": "Registrar paciente del evento",
+      "event_label": "Evento",
+      "registered_in_event": "{n} registrados en este evento"
     }
   },
   "master": {

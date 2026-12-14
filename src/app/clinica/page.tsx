@@ -1,24 +1,21 @@
 import { requirePageSession } from "@/lib/auth/guard";
 import { i18nFor } from "@/i18n/server";
-import { ReferralForm } from "./referral-form";
-import { EventUpload } from "./event-upload";
+import { ClinicRegister } from "./clinic-register";
 
 export const dynamic = "force-dynamic";
 
-// Criterio UI 1: registrar un paciente en menos de 1 minuto desde el telefono: nombre, telefono y direccion.
+// Registrar: elegir paciente individual o pacientes de un evento (Excel o manual). Criterio UI 1: un paciente
+// individual se registra en menos de 1 minuto desde el telefono.
 export default async function ClinicaHome() {
   const s = await requirePageSession(["clinica"]);
   const { d } = await i18nFor(s.locale);
   const f = d.clinic.form;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ maxWidth: 520, width: "100%", margin: "0 auto", display: "flex", justifyContent: "flex-end" }}>
-        <EventUpload texts={d.clinic.event} errors={d.errors as Record<string, string>} />
-      </div>
-      <ReferralForm
-      labels={{
-        title: f.title,
-        hint: f.hint,
+    <ClinicRegister
+      r={d.clinic.register}
+      ev={d.clinic.event}
+      errors={d.errors as Record<string, string>}
+      form={{
         firstName: f.first_name,
         lastName: f.last_name,
         phone: f.phone,
@@ -40,11 +37,8 @@ export default async function ClinicaHome() {
         viewReferrals: f.view_referrals,
         required: f.required,
         invalidPhone: f.invalid_phone,
-        eventName: f.event_name,
-        eventNameHint: f.event_name_hint,
         errors: d.errors as Record<string, string>,
       }}
     />
-    </div>
   );
 }

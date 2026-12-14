@@ -30,8 +30,9 @@ interface Labels {
   viewReferrals: string;
   required: string;
   invalidPhone: string;
-  eventName: string;
-  eventNameHint: string;
+  eventLabel: string;
+  back: string;
+  registeredInEvent: string;
   errors: Record<string, string>;
 }
 
@@ -48,7 +49,18 @@ function maskPhone(d: string): string {
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
-export function ReferralForm({ labels }: { labels: Labels }) {
+export function ReferralForm({
+  labels,
+  eventName,
+  onBack,
+}: {
+  labels: Labels;
+  /** Modo evento (registro manual): todos los pacientes de esta pantalla quedan con este evento. */
+  eventName?: string;
+  onBack?: () => void;
+}) {
+  // Pacientes registrados en esta sesion del evento (solo informativo).
+  const [eventCount, setEventCount] = useState(0);
   const startedAt = useRef<number | null>(null);
   const firstRef = useRef<InputRef>(null);
   const lastRef = useRef<InputRef>(null);
@@ -64,8 +76,6 @@ export function ReferralForm({ labels }: { labels: Labels }) {
   const [city, setCity] = useState("");
   const [state, setState] = useState<string>(DEFAULT_STATE);
   const [zip, setZip] = useState("");
-  // Evento de donde viene el prospecto. Se conserva al registrar otro: en un evento se registran varios seguidos.
-  const [eventName, setEventName] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{
     first?: string;
     last?: string;
@@ -123,7 +133,7 @@ export function ReferralForm({ labels }: { labels: Labels }) {
           city: city.trim(),
           state,
           zip_code: zip,
-          ...(eventName.trim().length >= 2 ? { event_name: eventName.trim() } : {}),
+          ...(eventName ? { event_name: eventName } : {}),
           ...(duration !== undefined ? { form_duration_ms: duration } : {}),
         }),
       });
@@ -135,6 +145,7 @@ export function ReferralForm({ labels }: { labels: Labels }) {
         return;
       }
       setDone(data.ref_code ?? `R-${String(data.ref_number).padStart(6, "0")}`);
+      if (eventName) setEventCount((c) => c + 1);
       setBusy(false);
     } catch {
       setError(labels.errors.internal_error ?? "Error");
@@ -179,6 +190,16 @@ export function ReferralForm({ labels }: { labels: Labels }) {
                 <Button type="primary" size="large" block onClick={reset} autoFocus style={{ minHeight: 52 }}>
                   {labels.registerAnother}
                 </Button>
+                {eventName && (
+                  <span style={{ ...TIPO.bodyS, color: TINTA.secundario }}>
+                    {labels.eventLabel}: {eventName} · {labels.registeredInEvent.replace("{n}", String(eventCount))}
+                  </span>
+                )}
+                {onBack && (
+                  <Button size="large" block onClick={onBack} style={{ minHeight: 48 }}>
+                    {labels.back}
+                  </Button>
+                )}
                 <Link href="/clinica/referidos" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 500 }}>
                   {labels.viewReferrals}
                 </Link>
@@ -194,8 +215,22 @@ export function ReferralForm({ labels }: { labels: Labels }) {
     <TarjetaSuave style={{ maxWidth: 520, margin: "0 auto" }}>
       <Form layout="vertical" requiredMark={false} onFinish={onSubmit} onFocus={markStart} noValidate size="large">
         <div style={{ marginBottom: 20 }}>
+          {onBack && (
+            <Button type="link" onClick={onBack} style={{ paddingInline: 0, marginBottom: 4 }}>
+              ← {labels.back}
+            </Button>
+          )}
           <h1 style={{ ...TIPO.headingL, color: TINTA.display, margin: 0 }}>{labels.title}</h1>
           <Typography.Text type="secondary">{labels.hint}</Typography.Text>
+          {eventName && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginTop: 12 }}
+              title={`${labels.eventLabel}: ${eventName}`}
+              description={eventCount > 0 ? labels.registeredInEvent.replace("{n}", String(eventCount)) : undefined}
+            />
+          )}
         </div>
 
         <Form.Item
@@ -352,17 +387,6 @@ export function ReferralForm({ labels }: { labels: Labels }) {
           </Col>
         </Row>
 
-        <Form.Item label={labels.eventName} htmlFor="rf-event" extra={labels.eventNameHint}>
-          <Input
-            id="rf-event"
-            name="event_name"
-            value={eventName}
-            onChange={(e) => setEventName(e.target.value)}
-            autoComplete="off"
-            maxLength={120}
-            enterKeyHint="done"
-          />
-        </Form.Item>
 
         {error && <Alert type="error" showIcon title={error} role="alert" style={{ marginBottom: 16 }} />}
 

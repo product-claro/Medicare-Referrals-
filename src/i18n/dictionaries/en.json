@@ -155,9 +155,7 @@
       "city": "City",
       "state": "State",
       "zip": "ZIP code",
-      "invalid_zip": "Enter a 5-digit ZIP code.",
-      "event_name": "Event (optional)",
-      "event_name_hint": "If the patient comes from a clinic event, type its name. It is kept when you register another."
+      "invalid_zip": "Enter a 5-digit ZIP code."
     },
     "list": {
       "title": "My referrals",
@@ -212,6 +210,30 @@
       "close": "Close",
       "created_note": "{ref_code} · {name}",
       "fields_note": "Check: {fields}"
+    },
+    "register": {
+      "choose_title": "What do you want to register?",
+      "choose_hint": "Choose how you will register patients.",
+      "single_title": "Register a patient",
+      "single_hint": "A patient who came to the clinic. You fill in their form.",
+      "event_title": "Register event patients",
+      "event_hint": "Attendees of a clinic event: upload them in Excel or register them one by one.",
+      "event_name_title": "Event patients",
+      "event_name_hint": "First type the event name. Every patient you register will be linked to it.",
+      "event_name_label": "Event name",
+      "event_name_placeholder": "E.g.: Hialeah health fair, Dec 12",
+      "event_name_required": "Type the event name (at least 2 characters).",
+      "continue": "Continue",
+      "back": "Back",
+      "method_title": "How will you register the attendees?",
+      "change_event": "Change event",
+      "excel_title": "Upload Excel",
+      "excel_hint": "You have the event sign-up sheet. Download the template, fill it in and upload it.",
+      "manual_title": "Register manually",
+      "manual_hint": "Register each attendee with the form, one after another.",
+      "manual_form_title": "Register event patient",
+      "event_label": "Event",
+      "registered_in_event": "{n} registered in this event"
     }
   },
   "master": {

@@ -49,9 +49,11 @@ export function BulkUploadModal<R extends BulkRow>({
   errorText: (code: string | undefined) => string;
   onClose: (changed: boolean) => void;
   /** Campo de texto obligatorio que viaja junto al archivo (p. ej. el nombre del evento). */
-  extraField?: { name: string; label: string; placeholder?: string; requiredText: string; minLength?: number };
+  extraField?: { name: string; label: string; placeholder?: string; requiredText: string; minLength?: number; fixedValue?: string };
 }) {
-  const [extra, setExtra] = useState("");
+  const [extraInput, setExtra] = useState("");
+  // Con fixedValue el dato ya se eligio antes (p. ej. el evento): no se pide de nuevo.
+  const extra = extraField?.fixedValue ?? extraInput;
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,12 +120,12 @@ export function BulkUploadModal<R extends BulkRow>({
     >
       <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
         <p style={{ margin: 0 }}>{texts.hint}</p>
-        {extraField && (
+        {extraField && extraField.fixedValue === undefined && (
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <span style={{ fontWeight: 500 }}>{extraField.label}</span>
             <Input
               name={extraField.name}
-              value={extra}
+              value={extraInput}
               placeholder={extraField.placeholder}
               maxLength={120}
               onChange={(e) => setExtra(e.target.value)}
