@@ -195,6 +195,8 @@ model Referral {
   city               String?
   state              String? // 2 letras (FL)
   zipCode            String?        @map("zip_code")
+  // Evento comunitario de la clinica del que vino el prospecto (null = llego directo). Sin MBI (CHECK).
+  eventName          String?        @map("event_name")
   status             ReferralStatus @default(nuevo)
   producerId         String?        @map("producer_id") @db.Uuid
   contactAttempts    Int            @default(0) @map("contact_attempts")

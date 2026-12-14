@@ -19,6 +19,7 @@ function row(over: Partial<ReferralRow> = {}): ReferralRow {
     city: "Miami",
     state: "FL",
     zipCode: "33101",
+    eventName: "Feria Hialeah",
     status: "inscrito",
     producerId: "p",
     contactAttempts: 3,
@@ -59,18 +60,19 @@ describe("reporte de referidos", () => {
     expect(r).toContain("Inscrito");
     expect(r).toContain("Plan X");
     expect(r[7]).toBe("123 Main St, Apt 4, Miami, FL 33101");
-    expect(r[12]).toBe(3);
+    expect(r[8]).toBe("Feria Hialeah");
+    expect(r[13]).toBe(3);
     // El motivo solo aplica a no inscritos (el automatico de inscrito no se muestra).
-    expect(r[16]).toBe("");
+    expect(r[17]).toBe("");
   });
 
   it("no inscrito muestra el motivo en el idioma pedido; nuevo sin productor ni intentos", () => {
     const ni = row({ status: "no_inscrito", closeReasonCode: "no_interesado", planName: null });
-    expect(reportRow(ni, en, "en", reasons, TZ)[16]).toBe("Not interested");
+    expect(reportRow(ni, en, "en", reasons, TZ)[17]).toBe("Not interested");
     const nuevo = row({ status: "nuevo", producer: null, assignedAt: null, contactAttempts: 0 });
     const r = reportRow(nuevo, es, "es", reasons, TZ);
-    expect(r[9]).toBe("");
-    expect(r[12]).toBe("");
+    expect(r[10]).toBe("");
+    expect(r[13]).toBe("");
   });
 
   it("valida los filtros y rechaza llaves desconocidas", () => {

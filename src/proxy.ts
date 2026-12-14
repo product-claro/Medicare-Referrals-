@@ -23,7 +23,7 @@ const PAGE_PREFIX_ROLE: Array<[string, Role]> = [
 const PUBLIC_PAGES = new Set(["/login", "/activar"]);
 const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/activate", "/api/health", "/api/me/locale"]);
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-const MULTIPART_API = new Set(["/api/producers/bulk", "/api/clinics/bulk"]);
+const MULTIPART_API = new Set(["/api/producers/bulk", "/api/clinics/bulk", "/api/referrals/bulk"]);
 
 function json(status: number, code: string) {
   return NextResponse.json({ error: { code } }, { status });

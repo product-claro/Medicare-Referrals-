@@ -1,5 +1,5 @@
 // Envio de correo con Resend (https://resend.com) por su API HTTP, sin dependencias.
-// Configuracion: RESEND_API_KEY y EMAIL_FROM (p. ej. "Referidos Medicare <no-reply@claroinsurance.com>").
+// Configuracion: RESEND_API_KEY y EMAIL_FROM (p. ej. "Medicare Channel Development <no-reply@claroinsurance.com>").
 // Sin configurar, no se envia nada: en desarrollo el correo se escribe en la consola del servidor para
 // poder probar los enlaces, y quien llama sigue con su alternativa (p. ej. la contrasena temporal en pantalla).
 //

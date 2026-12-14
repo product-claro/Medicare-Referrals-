@@ -62,6 +62,7 @@ export default async function MaestroReferidoDetalle(props: { params: Promise<{ 
     [m.detail.phone, formatPhone(r.phone)],
     [m.detail.address, formatAddress(r.address) || null],
     [m.detail.clinic, r.clinic.name],
+    [m.detail.event, r.event_name],
     [m.detail.producer, r.producer ? `${r.producer.full_name} (${d.producer_type[r.producer.producer_type]})` : null],
     [m.detail.producer_phone, r.producer?.phone ? formatPhone(r.producer.phone) : null],
     [m.detail.attempts, r.status === "nuevo" ? null : String(r.contact_attempts)],

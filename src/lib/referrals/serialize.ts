@@ -37,6 +37,7 @@ export function serializeReferral(
     last_name: r.lastName,
     phone: r.phone,
     address: addressFromRow(r),
+    event_name: r.eventName,
     status: r.status,
     clinic: { id: r.clinic.id, name: r.clinic.name },
     created_at: r.createdAt.toISOString(),

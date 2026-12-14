@@ -26,7 +26,7 @@ function layout(opts: { title: string; paragraphs: string[]; button?: { label: s
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:32px">
 <tr><td>
-<p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#1677ff;letter-spacing:.02em">CLARO INSURANCE · Referidos Medicare</p>
+<p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#1677ff;letter-spacing:.02em">CLARO INSURANCE · Medicare Channel Development</p>
 <h1 style="margin:0 0 20px;font-size:20px;color:#111827">${escapeHtml(opts.title)}</h1>
 ${p}${button}
 <p style="margin:24px 0 0;font-size:12px;color:#9ca3af">${escapeHtml(opts.footer)}</p>
@@ -42,8 +42,8 @@ export function inviteEmail(to: string, locale: Locale, v: { name: string; role:
   const c =
     locale === "en"
       ? {
-          subject: "You have access to Referidos Medicare",
-          title: `Hi ${v.name}, you have access to Referidos Medicare`,
+          subject: "You have access to Medicare Channel Development",
+          title: `Hi ${v.name}, you have access to Medicare Channel Development`,
           paragraphs: [
             `Claro Insurance created your ${role} account. Use the button below to create your password and sign in with this email.`,
             `The link works once and expires in ${v.hours} hours.`,
@@ -52,8 +52,8 @@ export function inviteEmail(to: string, locale: Locale, v: { name: string; role:
           footer: "If you were not expecting this email, you can ignore it.",
         }
       : {
-          subject: "Ya tienes acceso a Referidos Medicare",
-          title: `Hola ${v.name}, ya tienes acceso a Referidos Medicare`,
+          subject: "Ya tienes acceso a Medicare Channel Development",
+          title: `Hola ${v.name}, ya tienes acceso a Medicare Channel Development`,
           paragraphs: [
             `Claro Insurance creó tu usuario de ${role}. Con el botón de abajo creas tu contraseña y luego entras con este correo.`,
             `El enlace sirve una sola vez y vence en ${v.hours} horas.`,
@@ -73,7 +73,7 @@ export function resetEmail(to: string, locale: Locale, v: { name: string; link: 
   const c =
     locale === "en"
       ? {
-          subject: "Reset your Referidos Medicare password",
+          subject: "Reset your Medicare Channel Development password",
           title: `Hi ${v.name}, reset your password`,
           paragraphs: [
             "An administrator asked to reset your password. Use the button below to choose a new one.",
@@ -83,7 +83,7 @@ export function resetEmail(to: string, locale: Locale, v: { name: string; link: 
           footer: "If you did not expect this, contact your administrator.",
         }
       : {
-          subject: "Restablece tu contraseña de Referidos Medicare",
+          subject: "Restablece tu contraseña de Medicare Channel Development",
           title: `Hola ${v.name}, restablece tu contraseña`,
           paragraphs: [
             "Un administrador pidió restablecer tu contraseña. Con el botón de abajo eliges una nueva.",
@@ -116,7 +116,7 @@ export function referralNoticeEmail(
               ? `Referral ${v.refCode} was assigned to you. Sign in to see the details and contact the patient.`
               : `Referral ${v.refCode} was reassigned to another producer and no longer appears in your list.`,
           ],
-          button: "Open Referidos Medicare",
+          button: "Open Medicare Channel Development",
           footer: "This email never includes patient data.",
         }
       : {
@@ -127,7 +127,7 @@ export function referralNoticeEmail(
               ? `Te asignaron el referido ${v.refCode}. Entra a la plataforma para ver los datos y contactar al paciente.`
               : `El referido ${v.refCode} se reasignó a otro productor y ya no aparece en tu lista.`,
           ],
-          button: "Abrir Referidos Medicare",
+          button: "Abrir Medicare Channel Development",
           footer: "Este correo nunca incluye datos del paciente.",
         };
   return {

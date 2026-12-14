@@ -69,6 +69,8 @@ export const createReferralSchema = z
     city: freeText(2, 80),
     state: z.enum(US_STATES, { errorMap: () => ({ message: "invalid_state" }) }),
     zip_code: zipCode,
+    // Evento comunitario de la clinica de donde viene el prospecto; vacio = llego directo a la clinica.
+    event_name: freeText(2, 120).optional(),
     form_duration_ms: z.number().int().min(0).max(86_400_000).optional(),
   })
   .strict();

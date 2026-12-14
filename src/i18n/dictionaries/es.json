@@ -1,6 +1,6 @@
 {
   "common": {
-    "app_name": "Referidos Medicare",
+    "app_name": "Medicare Channel Development",
     "loading": "Cargando...",
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -123,7 +123,8 @@
     "user_inactive": "El usuario está desactivado.",
     "invalid_zip": "El código postal no es válido.",
     "invalid_state": "El estado no es válido.",
-    "view_as_read_only": "Estás en «Ver como»: es solo lectura. Vuelve a maestro para hacer cambios."
+    "view_as_read_only": "Estás en «Ver como»: es solo lectura. Vuelve a maestro para hacer cambios.",
+    "event_name_required": "Escribe el nombre del evento."
   },
   "clinic": {
     "nav": {
@@ -154,7 +155,9 @@
       "city": "Ciudad",
       "state": "Estado",
       "zip": "Código postal",
-      "invalid_zip": "Escribe un código postal de 5 dígitos."
+      "invalid_zip": "Escribe un código postal de 5 dígitos.",
+      "event_name": "Evento (opcional)",
+      "event_name_hint": "Si el paciente viene de un evento de la clínica, escribe su nombre. Se mantiene al registrar otro."
     },
     "list": {
       "title": "Mis referidos",
@@ -186,6 +189,29 @@
       "enrollment": "Inscripción",
       "waiting": "En espera de resultado",
       "address": "Dirección"
+    },
+    "event": {
+      "open": "Cargar prospectos de un evento",
+      "title": "Prospectos de un evento",
+      "hint": "Sube la hoja de registro del evento en Excel (.xlsx): una fila por asistente, con nombre, teléfono y dirección. Máximo 500 filas.",
+      "event_label": "Nombre del evento",
+      "event_placeholder": "Ej.: Feria de salud Hialeah, 12 dic",
+      "event_required": "Escribe el nombre del evento.",
+      "download_template": "Descargar plantilla",
+      "upload_label": "Archivo (.xlsx)",
+      "upload_button": "Subir archivo",
+      "uploading": "Subiendo...",
+      "results_title": "Resultado de la carga",
+      "col_row": "Fila",
+      "col_result": "Resultado",
+      "col_detail": "Detalle",
+      "status_created": "Registrado",
+      "status_error": "Error",
+      "summary": "{created} registrados, {errors} con error de {total} filas.",
+      "no_file": "Elige un archivo .xlsx primero.",
+      "close": "Cerrar",
+      "created_note": "{ref_code} · {name}",
+      "fields_note": "Revisa: {fields}"
     }
   },
   "master": {
@@ -267,7 +293,8 @@
       "next": "Siguiente",
       "download": "Descargar Excel",
       "download_hint": "Descarga los referidos con los filtros aplicados (sin la búsqueda por nombre).",
-      "registered_by": "Registró"
+      "registered_by": "Registró",
+      "event_label": "Evento"
     },
     "detail": {
       "title": "Referido {ref_code}",
@@ -299,7 +326,8 @@
       "role_clinica": "clínica",
       "role_maestro": "maestro",
       "role_productor": "productor",
-      "address": "Dirección"
+      "address": "Dirección",
+      "event": "Evento"
     },
     "events": {
       "creado": "Creado",
@@ -492,7 +520,8 @@
       "col_reason": "Motivo de no inscripción",
       "col_reason_detail": "Detalle del motivo",
       "col_closed": "Fecha de cierre",
-      "col_address": "Dirección"
+      "col_address": "Dirección",
+      "col_event": "Evento"
     },
     "users": {
       "title": "Usuarios",
@@ -561,7 +590,11 @@
       "reason_detail": "Detalle del motivo",
       "closed_on": "Cerrado",
       "medicare_note": "Pide el número de Medicare directamente al paciente; no se registra aquí.",
-      "address": "Dirección"
+      "address": "Dirección",
+      "history_title": "Historial de gestiones",
+      "history_empty": "Todavía no hay intentos registrados. Cada intento queda aquí con su fecha, hora y nota.",
+      "attempt_n": "Intento {n}",
+      "event": "Evento"
     },
     "work": {
       "contact_title": "Registrar intento de llamada",

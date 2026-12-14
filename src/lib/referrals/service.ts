@@ -33,7 +33,7 @@ async function fetchScoped(db: Tx | typeof prisma, s: AuthSession, id: string) {
 }
 
 // ---------------------------------------------------------------- crear (clinica)
-export async function createReferral(s: AuthSession, input: CreateReferralInput) {
+export async function createReferral(s: AuthSession, input: CreateReferralInput, opts: { source?: "bulk" } = {}) {
   if (s.role !== "clinica" || !s.clinicId) throw new ApiError(403, "forbidden");
   const clinicId = s.clinicId;
   const created = await withActor(
@@ -52,11 +52,17 @@ export async function createReferral(s: AuthSession, input: CreateReferralInput)
           city: input.city,
           state: input.state,
           zipCode: input.zip_code,
+          eventName: input.event_name ?? null,
         },
         select: { id: true, refNumber: true, status: true },
       }),
     // form_duration_ms queda en referral_events.data del evento 'creado' (criterio 1 medible).
-    { data: input.form_duration_ms !== undefined ? { form_duration_ms: input.form_duration_ms } : {} },
+    {
+      data: {
+        ...(input.form_duration_ms !== undefined ? { form_duration_ms: input.form_duration_ms } : {}),
+        ...(opts.source ? { source: opts.source } : {}),
+      },
+    },
   );
   const n = Number(created.refNumber);
   return { id: created.id, ref_number: n, ref_code: refCode(n), status: created.status };

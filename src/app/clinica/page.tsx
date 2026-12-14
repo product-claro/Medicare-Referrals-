@@ -1,6 +1,7 @@
 import { requirePageSession } from "@/lib/auth/guard";
 import { i18nFor } from "@/i18n/server";
 import { ReferralForm } from "./referral-form";
+import { EventUpload } from "./event-upload";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,11 @@ export default async function ClinicaHome() {
   const { d } = await i18nFor(s.locale);
   const f = d.clinic.form;
   return (
-    <ReferralForm
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ maxWidth: 520, width: "100%", margin: "0 auto", display: "flex", justifyContent: "flex-end" }}>
+        <EventUpload texts={d.clinic.event} errors={d.errors as Record<string, string>} />
+      </div>
+      <ReferralForm
       labels={{
         title: f.title,
         hint: f.hint,
@@ -35,8 +40,11 @@ export default async function ClinicaHome() {
         viewReferrals: f.view_referrals,
         required: f.required,
         invalidPhone: f.invalid_phone,
+        eventName: f.event_name,
+        eventNameHint: f.event_name_hint,
         errors: d.errors as Record<string, string>,
       }}
     />
+    </div>
   );
 }

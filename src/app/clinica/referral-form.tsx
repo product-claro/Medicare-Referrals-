@@ -30,6 +30,8 @@ interface Labels {
   viewReferrals: string;
   required: string;
   invalidPhone: string;
+  eventName: string;
+  eventNameHint: string;
   errors: Record<string, string>;
 }
 
@@ -62,6 +64,8 @@ export function ReferralForm({ labels }: { labels: Labels }) {
   const [city, setCity] = useState("");
   const [state, setState] = useState<string>(DEFAULT_STATE);
   const [zip, setZip] = useState("");
+  // Evento de donde viene el prospecto. Se conserva al registrar otro: en un evento se registran varios seguidos.
+  const [eventName, setEventName] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{
     first?: string;
     last?: string;
@@ -119,6 +123,7 @@ export function ReferralForm({ labels }: { labels: Labels }) {
           city: city.trim(),
           state,
           zip_code: zip,
+          ...(eventName.trim().length >= 2 ? { event_name: eventName.trim() } : {}),
           ...(duration !== undefined ? { form_duration_ms: duration } : {}),
         }),
       });
@@ -346,6 +351,18 @@ export function ReferralForm({ labels }: { labels: Labels }) {
             </Form.Item>
           </Col>
         </Row>
+
+        <Form.Item label={labels.eventName} htmlFor="rf-event" extra={labels.eventNameHint}>
+          <Input
+            id="rf-event"
+            name="event_name"
+            value={eventName}
+            onChange={(e) => setEventName(e.target.value)}
+            autoComplete="off"
+            maxLength={120}
+            enterKeyHint="done"
+          />
+        </Form.Item>
 
         {error && <Alert type="error" showIcon title={error} role="alert" style={{ marginBottom: 16 }} />}
 

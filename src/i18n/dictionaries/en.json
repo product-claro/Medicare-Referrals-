@@ -1,6 +1,6 @@
 {
   "common": {
-    "app_name": "Medicare Referrals",
+    "app_name": "Medicare Channel Development",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -123,7 +123,8 @@
     "user_inactive": "The user is deactivated.",
     "invalid_zip": "The ZIP code is not valid.",
     "invalid_state": "The state is not valid.",
-    "view_as_read_only": "You are in “View as”: it is read only. Go back to master to make changes."
+    "view_as_read_only": "You are in “View as”: it is read only. Go back to master to make changes.",
+    "event_name_required": "Type the event name."
   },
   "clinic": {
     "nav": {
@@ -154,7 +155,9 @@
       "city": "City",
       "state": "State",
       "zip": "ZIP code",
-      "invalid_zip": "Enter a 5-digit ZIP code."
+      "invalid_zip": "Enter a 5-digit ZIP code.",
+      "event_name": "Event (optional)",
+      "event_name_hint": "If the patient comes from a clinic event, type its name. It is kept when you register another."
     },
     "list": {
       "title": "My referrals",
@@ -186,6 +189,29 @@
       "enrollment": "Enrollment",
       "waiting": "Awaiting outcome",
       "address": "Address"
+    },
+    "event": {
+      "open": "Upload event prospects",
+      "title": "Event prospects",
+      "hint": "Upload the event sign-up sheet as Excel (.xlsx): one row per attendee, with name, phone and address. Up to 500 rows.",
+      "event_label": "Event name",
+      "event_placeholder": "E.g.: Hialeah health fair, Dec 12",
+      "event_required": "Type the event name.",
+      "download_template": "Download template",
+      "upload_label": "File (.xlsx)",
+      "upload_button": "Upload file",
+      "uploading": "Uploading...",
+      "results_title": "Upload result",
+      "col_row": "Row",
+      "col_result": "Result",
+      "col_detail": "Detail",
+      "status_created": "Registered",
+      "status_error": "Error",
+      "summary": "{created} registered, {errors} with errors out of {total} rows.",
+      "no_file": "Choose an .xlsx file first.",
+      "close": "Close",
+      "created_note": "{ref_code} · {name}",
+      "fields_note": "Check: {fields}"
     }
   },
   "master": {
@@ -267,7 +293,8 @@
       "next": "Next",
       "download": "Download Excel",
       "download_hint": "Downloads the referrals matching the applied filters (not the name search).",
-      "registered_by": "Registered by"
+      "registered_by": "Registered by",
+      "event_label": "Event"
     },
     "detail": {
       "title": "Referral {ref_code}",
@@ -299,7 +326,8 @@
       "role_clinica": "clinic",
       "role_maestro": "master",
       "role_productor": "producer",
-      "address": "Address"
+      "address": "Address",
+      "event": "Event"
     },
     "events": {
       "creado": "Created",
@@ -492,7 +520,8 @@
       "col_reason": "Not-enrolled reason",
       "col_reason_detail": "Reason detail",
       "col_closed": "Closed on",
-      "col_address": "Address"
+      "col_address": "Address",
+      "col_event": "Event"
     },
     "users": {
       "title": "Users",
@@ -561,7 +590,11 @@
       "reason_detail": "Reason detail",
       "closed_on": "Closed",
       "medicare_note": "Ask the patient directly for the Medicare number; it is not recorded here.",
-      "address": "Address"
+      "address": "Address",
+      "history_title": "Activity history",
+      "history_empty": "No attempts yet. Each attempt is listed here with its date, time and note.",
+      "attempt_n": "Attempt {n}",
+      "event": "Event"
     },
     "work": {
       "contact_title": "Log a call attempt",

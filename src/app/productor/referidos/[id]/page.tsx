@@ -1,4 +1,4 @@
-import { Alert, Card, Descriptions, Flex } from "antd";
+import { Alert, Card, Descriptions, Flex, Timeline } from "antd";
 import { formatAddress } from "@/lib/address";
 import { ArrowLeft } from "lucide-react";
 import { TINTA, TIPO } from "@arc2-0/claro-one-kit";
@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import { requirePageSession } from "@/lib/auth/guard";
 import { ApiError } from "@/lib/errors";
 import { parseId } from "@/lib/http";
-import { getReferral, listNotEnrolledReasons } from "@/lib/referrals/service";
+import { getReferral, listEvents, listNotEnrolledReasons } from "@/lib/referrals/service";
+import { appTimezone } from "@/lib/dates";
 import { isFinal } from "@/lib/referrals/transitions";
 import { i18nFor } from "@/i18n/server";
 import { formatDateTime, formatPhone, formatYmd } from "@/i18n/format";
@@ -24,8 +25,11 @@ export default async function ProductorReferidoDetalle(props: { params: Promise<
   const { locale, d, tr } = await i18nFor(s.locale);
 
   let r: ProducerReferral;
+  let events: Awaited<ReturnType<typeof listEvents>>["items"];
   try {
-    r = (await getReferral(s, parseId(params.id))) as unknown as ProducerReferral;
+    const id = parseId(params.id);
+    r = (await getReferral(s, id)) as unknown as ProducerReferral;
+    events = (await listEvents(s, id)).items;
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
@@ -47,6 +51,7 @@ export default async function ProductorReferidoDetalle(props: { params: Promise<
     { label: dt.phone, value: formatPhone(r.phone) },
     { label: dt.address, value: formatAddress(r.address) },
     { label: dt.clinic, value: r.clinic.name },
+    { label: dt.event, value: r.event_name },
     { label: dt.attempts, value: String(r.contact_attempts) },
     ...(r.assigned_at ? [{ label: dt.assigned_on, value: formatDateTime(r.assigned_at, locale) }] : []),
     ...(r.status === "inscrito"
@@ -60,6 +65,34 @@ export default async function ProductorReferidoDetalle(props: { params: Promise<
     { label: dt.reason_detail, value: r.close_reason_detail },
     ...(r.closed_at ? [{ label: dt.closed_on, value: formatDateTime(r.closed_at, locale) }] : []),
   ].filter((x) => Boolean(x.value));
+
+  // Historial de gestiones: cada intento (contesto / no contesto) y el cierre, con fecha, hora y nota.
+  // Sale de referral_events, que es de solo insercion: no se puede editar ni borrar.
+  const tz = appTimezone();
+  let n = 0;
+  const history = events
+    .filter((e) => ["contactado", "sin_contacto", "inscrito", "no_inscrito"].includes(e.event_type))
+    .map((e) => {
+      const isAttempt = e.event_type === "contactado" || e.event_type === "sin_contacto";
+      if (isAttempt) n += 1;
+      return {
+        key: e.id,
+        color: e.event_type === "inscrito" ? "green" : e.event_type === "no_inscrito" ? "red" : e.event_type === "contactado" ? "blue" : "gray",
+        content: (
+          <div>
+            <div style={{ fontWeight: 500 }}>
+              {isAttempt ? `${tr("producer.detail.attempt_n", { n })} · ` : ""}
+              {d.master.events[e.event_type as keyof typeof d.master.events]}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--claro-text-secondary, #4B5563)" }}>
+              {formatDateTime(e.occurred_at, locale, tz)} · {e.actor.full_name}
+            </div>
+            {e.detail && <div style={{ whiteSpace: "pre-wrap" }}>{e.detail}</div>}
+          </div>
+        ),
+      };
+    })
+    .reverse();
 
   return (
     <div style={{ maxWidth: 880, display: "flex", flexDirection: "column", gap: 16 }}>
@@ -96,6 +129,14 @@ export default async function ProductorReferidoDetalle(props: { params: Promise<
           text={{ w: d.producer.work, errors: d.errors }}
         />
       )}
+
+      <Card size="small" title={dt.history_title}>
+        {history.length === 0 ? (
+          <p style={{ margin: 0, color: "var(--claro-text-secondary, #4B5563)" }}>{dt.history_empty}</p>
+        ) : (
+          <Timeline items={history} />
+        )}
+      </Card>
     </div>
   );
 }

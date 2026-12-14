@@ -8,7 +8,7 @@ import { devRoleSwitcherEnabled } from "@/lib/dev/role-switcher";
 import { getLocale } from "@/i18n/server";
 
 export const metadata: Metadata = {
-  title: "Referidos Medicare",
+  title: "Medicare Channel Development",
   description: "Referidos de clínicas para Medicare - Claro Insurance",
 };
 

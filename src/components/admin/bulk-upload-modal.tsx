@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Modal, Space, Table, Tag, Upload } from "antd";
+import { Alert, Button, Input, Modal, Space, Table, Tag, Upload } from "antd";
 import type { UploadFile } from "antd/es/upload/interface";
 import { Download, Upload as UploadIcon } from "lucide-react";
 import { Ico } from "@arc2-0/claro-one-kit";
@@ -39,6 +39,7 @@ export function BulkUploadModal<R extends BulkRow>({
   detail,
   errorText,
   onClose,
+  extraField,
 }: {
   open: boolean;
   texts: BulkTexts;
@@ -47,7 +48,10 @@ export function BulkUploadModal<R extends BulkRow>({
   detail: (row: R) => React.ReactNode;
   errorText: (code: string | undefined) => string;
   onClose: (changed: boolean) => void;
+  /** Campo de texto obligatorio que viaja junto al archivo (p. ej. el nombre del evento). */
+  extraField?: { name: string; label: string; placeholder?: string; requiredText: string; minLength?: number };
 }) {
+  const [extra, setExtra] = useState("");
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +61,7 @@ export function BulkUploadModal<R extends BulkRow>({
   function close() {
     const changed = results !== null;
     setFiles([]);
+    setExtra("");
     setError(null);
     setResults(null);
     setSummary(null);
@@ -69,11 +74,16 @@ export function BulkUploadModal<R extends BulkRow>({
       setError(texts.no_file);
       return;
     }
+    if (extraField && extra.trim().length < (extraField.minLength ?? 1)) {
+      setError(extraField.requiredText);
+      return;
+    }
     setUploading(true);
     setError(null);
     try {
       const body = new FormData();
       body.append("file", file);
+      if (extraField) body.append(extraField.name, extra.trim());
       const res = await fetch(uploadUrl, { method: "POST", body });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -108,6 +118,18 @@ export function BulkUploadModal<R extends BulkRow>({
     >
       <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
         <p style={{ margin: 0 }}>{texts.hint}</p>
+        {extraField && (
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ fontWeight: 500 }}>{extraField.label}</span>
+            <Input
+              name={extraField.name}
+              value={extra}
+              placeholder={extraField.placeholder}
+              maxLength={120}
+              onChange={(e) => setExtra(e.target.value)}
+            />
+          </label>
+        )}
         <Space wrap>
           <Button href={templateHref} icon={<Ico de={Download} />}>
             {texts.download_template}

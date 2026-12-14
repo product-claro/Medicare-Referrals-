@@ -161,6 +161,11 @@ export function ReferralsExplorer({
           {r.registered_by}: {x.created_by.full_name}
         </div>
       )}
+      {x.event_name && (
+        <div style={{ color: TINTA.secundario, fontSize: 12 }}>
+          {r.event_label}: {x.event_name}
+        </div>
+      )}
     </div>
   );
   const status = (x: MasterReferral) => <ReferralStatusTag status={x.status} label={text.status[x.status]} />;
