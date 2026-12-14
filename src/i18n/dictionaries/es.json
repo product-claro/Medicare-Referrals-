@@ -658,7 +658,21 @@
       "count": "Referidos",
       "reasons_empty": "Aún no tienes referidos cerrados como No inscrito.",
       "download": "Descargar Excel",
-      "download_hint": "Descarga tus referidos del rango aplicado (por fecha de asignación)."
+      "download_hint": "Descarga tus referidos del rango aplicado (por fecha de asignación).",
+      "clients_title": "Estado de mis clientes",
+      "clients_hint": "Un cliente por fila, con su estado y su último intento. Usa el mismo rango de fechas de arriba.",
+      "col_client": "Cliente",
+      "col_status": "Estado",
+      "col_attempts": "Intentos",
+      "col_last_attempt": "Último intento",
+      "col_assigned": "Asignado",
+      "col_result": "Resultado",
+      "clients_empty": "No tienes clientes asignados en este rango.",
+      "clients_truncated": "Se muestran los 500 más recientes. Descarga el Excel para verlos todos.",
+      "no_attempts": "Sin intentos",
+      "filter_status": "Estado",
+      "all_statuses": "Todos los estados",
+      "open": "Abrir"
     }
   },
   "notifications": {

@@ -658,7 +658,21 @@
       "count": "Referrals",
       "reasons_empty": "You have no referrals closed as Not enrolled yet.",
       "download": "Download Excel",
-      "download_hint": "Downloads your referrals in the applied range (by assignment date)."
+      "download_hint": "Downloads your referrals in the applied range (by assignment date).",
+      "clients_title": "My clients' status",
+      "clients_hint": "One client per row, with status and last attempt. Uses the same date range as above.",
+      "col_client": "Client",
+      "col_status": "Status",
+      "col_attempts": "Attempts",
+      "col_last_attempt": "Last attempt",
+      "col_assigned": "Assigned",
+      "col_result": "Result",
+      "clients_empty": "You have no clients assigned in this range.",
+      "clients_truncated": "Showing the 500 most recent. Download the Excel to see all.",
+      "no_attempts": "No attempts",
+      "filter_status": "Status",
+      "all_statuses": "All statuses",
+      "open": "Open"
     }
   },
   "notifications": {

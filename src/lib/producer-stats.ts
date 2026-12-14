@@ -4,6 +4,7 @@ import { ApiError } from "./errors";
 import { createdAtRange } from "./dates";
 import { TARGET_CLOSE_RATE_PCT } from "./metrics";
 import type { AuthSession } from "./auth/guard";
+import { refCode } from "./referrals/serialize";
 
 // Estadisticas del productor sobre SUS referidos (los asignados actualmente a el), filtradas por fecha de
 // asignacion: para el productor el referido "llega" cuando se lo asignan, no cuando la clinica lo registra.
@@ -52,5 +53,68 @@ export async function getProducerStats(s: AuthSession, q: { from?: string; to?: 
     close_rate_pct: c.assigned > 0 ? Math.round((1000 * c.enrolled) / c.assigned) / 10 : null,
     avg_attempts: c.assigned > 0 ? Math.round((10 * c.attempts) / c.assigned) / 10 : null,
     not_enrolled_reasons: reasons,
+  };
+}
+
+// Estado de cada cliente del productor (mismo alcance y rango que las cifras): una fila por referido con
+// su estado, intentos y el ultimo intento (fecha y nota). Tope de filas para que la pagina no crezca sin fin;
+// el Excel trae todo.
+export const MAX_CLIENT_ROWS = 500;
+
+export async function getProducerClients(s: AuthSession, q: { from?: string; to?: string }) {
+  if (s.role !== "productor" || !s.producerId) throw new ApiError(403, "forbidden");
+  const range = createdAtRange(q.from, q.to);
+  const rows = await prisma.referral.findMany({
+    where: { producerId: s.producerId, ...(range.gte || range.lt ? { assignedAt: range } : {}) },
+    orderBy: [{ assignedAt: "desc" }, { id: "asc" }],
+    take: MAX_CLIENT_ROWS + 1,
+    select: {
+      id: true,
+      refNumber: true,
+      firstName: true,
+      lastName: true,
+      phone: true,
+      status: true,
+      contactAttempts: true,
+      assignedAt: true,
+      closedAt: true,
+      planName: true,
+      closeReasonCode: true,
+      eventName: true,
+      clinic: { select: { name: true } },
+    },
+  });
+  const truncated = rows.length > MAX_CLIENT_ROWS;
+  const items = rows.slice(0, MAX_CLIENT_ROWS);
+  // Ultimo intento de cada referido (contactado / sin contacto), de la bitacora de solo insercion.
+  const last = items.length
+    ? await prisma.$queryRaw<{ referral_id: string; occurred_at: Date; event_type: string; detail: string | null }[]>`
+        SELECT DISTINCT ON (referral_id) referral_id::text, occurred_at, event_type::text, detail
+          FROM referral_events
+         WHERE referral_id = ANY(${items.map((r) => r.id)}::uuid[])
+           AND event_type IN ('contactado', 'sin_contacto')
+         ORDER BY referral_id, occurred_at DESC, id DESC`
+    : [];
+  const byId = new Map(last.map((e) => [e.referral_id, e]));
+  return {
+    truncated,
+    items: items.map((r) => {
+      const e = byId.get(r.id);
+      return {
+        id: r.id,
+        ref_code: refCode(r.refNumber),
+        name: `${r.firstName} ${r.lastName}`,
+        phone: r.phone,
+        clinic: r.clinic.name,
+        event_name: r.eventName,
+        status: r.status,
+        attempts: r.contactAttempts,
+        assigned_at: r.assignedAt?.toISOString() ?? null,
+        closed_at: r.closedAt?.toISOString() ?? null,
+        plan_name: r.planName,
+        close_reason_code: r.closeReasonCode,
+        last_attempt: e ? { at: e.occurred_at.toISOString(), result: e.event_type, note: e.detail } : null,
+      };
+    }),
   };
 }

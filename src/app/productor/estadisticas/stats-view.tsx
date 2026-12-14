@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Form, Input, Space } from "antd";
+import { Alert, Button, Form, Input, Select, Space } from "antd";
+import Link from "next/link";
 import type { ColumnsType } from "antd/es/table";
 import {
   Cifras,
@@ -19,15 +20,22 @@ import {
 } from "@arc2-0/claro-one-kit";
 import type { Dictionary } from "@/i18n/t";
 import type { Locale } from "@/i18n/config";
-import type { getProducerStats } from "@/lib/producer-stats";
+import type { getProducerClients, getProducerStats } from "@/lib/producer-stats";
+import { formatDateTime, formatPhone } from "@/i18n/format";
+import { ReferralStatusTag } from "@/components/referral-status-tag";
 import { RateBar } from "@/components/rate-bar";
 import { DownloadExcelButton } from "@/components/download-excel-button";
 
 type Stats = Awaited<ReturnType<typeof getProducerStats>>;
 type ReasonRow = Stats["not_enrolled_reasons"][number];
+type Clients = Awaited<ReturnType<typeof getProducerClients>>;
+type ClientRow = Clients["items"][number];
 
 interface Props {
   data: Stats;
+  clients: Clients;
+  statusLabels: Dictionary["status"];
+  reasonLabels: Record<string, string>;
   st: Dictionary["producer"]["stats"];
   errors: Record<string, string>;
   locale: Locale;
@@ -36,7 +44,8 @@ interface Props {
   invalidRange: boolean;
 }
 
-export function StatsView({ data, st, errors, locale, from, to, invalidRange }: Props) {
+export function StatsView({ data, clients, statusLabels, reasonLabels, st, errors, locale, from, to, invalidRange }: Props) {
+  const [statusFilter, setStatusFilter] = useState<string>("");
   const router = useRouter();
   const id = useId();
   const [fromV, setFromV] = useState(from ?? "");
@@ -76,6 +85,62 @@ export function StatsView({ data, st, errors, locale, from, to, invalidRange }: 
       align: "right",
       render: (_, r) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{r.count}</span>,
     },
+  ];
+
+  // Estado de cada cliente
+  const shownClients = statusFilter ? clients.items.filter((c) => c.status === statusFilter) : clients.items;
+  const statusOptions = [...new Set(clients.items.map((c) => c.status))].map((v) => ({
+    value: v,
+    label: statusLabels[v as keyof typeof statusLabels],
+  }));
+  const muted = { color: TINTA.secundario, fontSize: 12 } as const;
+  const lastAttempt = (c: ClientRow) =>
+    c.last_attempt ? (
+      <div>
+        <div style={{ whiteSpace: "nowrap" }}>
+          {formatDateTime(c.last_attempt.at, locale)} · {statusLabels[c.last_attempt.result as keyof typeof statusLabels]}
+        </div>
+        {c.last_attempt.note && <div style={{ ...muted, maxWidth: 280, whiteSpace: "pre-wrap" }}>{c.last_attempt.note}</div>}
+      </div>
+    ) : (
+      <span style={muted}>{st.no_attempts}</span>
+    );
+  const result = (c: ClientRow) =>
+    c.status === "inscrito" ? c.plan_name : c.status === "no_inscrito" && c.close_reason_code ? reasonLabels[c.close_reason_code] : null;
+  const clientColumns: ColumnsType<ClientRow> = [
+    {
+      title: st.col_client,
+      key: "client",
+      render: (_, c) => (
+        <div>
+          <Link href={`/productor/referidos/${c.id}`} style={{ fontWeight: 500 }}>
+            {c.name}
+          </Link>
+          <div style={muted}>
+            {c.ref_code} · {formatPhone(c.phone)}
+          </div>
+          <div style={muted}>
+            {c.clinic}
+            {c.event_name ? ` · ${c.event_name}` : ""}
+          </div>
+        </div>
+      ),
+    },
+    { title: st.col_status, key: "status", render: (_, c) => <ReferralStatusTag status={c.status} label={statusLabels[c.status]} /> },
+    {
+      title: st.col_attempts,
+      key: "attempts",
+      align: "right",
+      sorter: (a, b) => a.attempts - b.attempts,
+      render: (_, c) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{c.attempts}</span>,
+    },
+    { title: st.col_last_attempt, key: "last", render: (_, c) => lastAttempt(c) },
+    {
+      title: st.col_assigned,
+      key: "assigned",
+      render: (_, c) => <span style={{ whiteSpace: "nowrap" }}>{c.assigned_at ? formatDateTime(c.assigned_at, locale) : ""}</span>,
+    },
+    { title: st.col_result, key: "result", render: (_, c) => result(c) ?? "" },
   ];
 
   return (
@@ -155,6 +220,42 @@ export function StatsView({ data, st, errors, locale, from, to, invalidRange }: 
           secundario: (r) => `${st.count}: ${r.count}`,
         }}
       />
+
+      <Tabla<ClientRow>
+        rowKey="id"
+        titulo={
+          <div>
+            <h2 style={{ margin: 0, font: "inherit" }}>{st.clients_title}</h2>
+            <div style={{ ...TIPO.bodyS, color: TINTA.secundario, fontWeight: 400 }}>{st.clients_hint}</div>
+          </div>
+        }
+        toolbar={
+          <Select
+            aria-label={st.filter_status}
+            style={{ minWidth: 180 }}
+            value={statusFilter}
+            onChange={(v: string) => setStatusFilter(v)}
+            options={[{ value: "", label: st.all_statuses }, ...statusOptions]}
+          />
+        }
+        columns={clientColumns}
+        dataSource={shownClients}
+        pagination={{ pageSize: 25, hideOnSinglePage: true }}
+        locale={{ emptyText: <VacioConMotivo sinTarjeta titulo={st.clients_title} motivo={st.clients_empty} /> }}
+        textosTarjeta={locale === "en" ? LISTA_TARJETAS_TEXTOS_EN : LISTA_TARJETAS_TEXTOS_ES}
+        tarjeta={{
+          primario: (c) => <Link href={`/productor/referidos/${c.id}`}>{c.name}</Link>,
+          nombre: (c) => c.name,
+          secundario: (c) => `${c.ref_code} · ${formatPhone(c.phone)}`,
+          estado: (c) => <ReferralStatusTag status={c.status} label={statusLabels[c.status]} />,
+          datos: (c) => [
+            { etiqueta: st.col_attempts, valor: c.attempts },
+            { etiqueta: st.col_last_attempt, valor: lastAttempt(c) },
+            ...(result(c) ? [{ etiqueta: st.col_result, valor: result(c) }] : []),
+          ],
+        }}
+      />
+      {clients.truncated && <Alert type="info" showIcon title={st.clients_truncated} />}
     </Space>
   );
 }
