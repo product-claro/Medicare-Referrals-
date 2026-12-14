@@ -600,10 +600,10 @@
       "contact_title": "Registrar intento de llamada",
       "contacted": "Contactado",
       "no_contact": "Sin contacto",
-      "note_label": "Nota (opcional)",
+      "note_label": "Nota del intento (opcional)",
       "note_hint": "No escribas el número de Medicare.",
       "saving": "Guardando...",
-      "contact_saved": "Intento registrado.",
+      "contact_saved": "Intento {n} guardado. Lo ves en el historial de gestiones.",
       "close_title": "Cerrar referido",
       "outcome_enrolled": "Inscrito",
       "outcome_not_enrolled": "No inscrito",
@@ -625,7 +625,12 @@
       "confirm_enrolled_title": "¿Cerrar este referido como Inscrito?",
       "confirm_not_enrolled_title": "¿Cerrar este referido como No inscrito?",
       "confirm_ok": "Sí, cerrar referido",
-      "confirm_back": "Revisar"
+      "confirm_back": "Revisar",
+      "attempt_result": "Resultado de la llamada",
+      "note_placeholder": "Ej.: no contestó, dejé mensaje de voz",
+      "save_attempt": "Guardar intento",
+      "attempt_count": "Intentos guardados: {n}",
+      "attempt_result_missing": "Elige el resultado de la llamada."
     },
     "stats": {
       "title": "Mis estadísticas",

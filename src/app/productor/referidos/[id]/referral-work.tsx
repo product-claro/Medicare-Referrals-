@@ -12,6 +12,8 @@ import type { ReasonOption } from "../../types";
 interface Props {
   referralId: string;
   version: number;
+  /** Intentos ya guardados: el siguiente es attempts + 1. */
+  attempts: number;
   reasons: ReasonOption[];
   text: { w: Dictionary["producer"]["work"]; errors: Record<string, string> };
 }
@@ -20,9 +22,9 @@ type Outcome = "inscrito" | "no_inscrito";
 
 // Registrar contacto (Contactado / Sin contacto) y cerrar (Inscrito / No inscrito). Todo va a la API REST;
 // la base y el service vuelven a validar (motivo obligatorio, fechas, MBI).
-export function ReferralWork({ referralId, version, reasons, text }: Props) {
+export function ReferralWork({ referralId, version, attempts, reasons, text }: Props) {
   const router = useRouter();
-  const { modal } = App.useApp();
+  const { modal, message } = App.useApp();
   const uid = useId();
   const w = text.w;
   const [busy, setBusy] = useState(false);
@@ -36,8 +38,9 @@ export function ReferralWork({ referralId, version, reasons, text }: Props) {
   const [reason, setReason] = useState("");
   const [detail, setDetail] = useState("");
   const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
-  // Solo visual: que boton de intento muestra el indicador de carga.
-  const [pending, setPending] = useState<"contactado" | "sin_contacto" | null>(null);
+  // Resultado elegido del intento: no se guarda hasta pulsar "Guardar intento".
+  const [result, setResult] = useState<"contactado" | "sin_contacto" | null>(null);
+  const [resultErr, setResultErr] = useState<string | null>(null);
 
   const selected = reasons.find((r) => r.code === reason);
 
@@ -58,8 +61,10 @@ export function ReferralWork({ referralId, version, reasons, text }: Props) {
         setBusy(false);
         return;
       }
+      message.success({ content: success, duration: 6 });
       setOk(success);
       setNote("");
+      setResult(null);
       setBusy(false);
       router.refresh();
     } catch {
@@ -68,13 +73,16 @@ export function ReferralWork({ referralId, version, reasons, text }: Props) {
     }
   }
 
-  function attempt(result: "contactado" | "sin_contacto") {
+  function saveAttempt() {
     if (busy) return;
-    setPending(result);
+    if (!result) {
+      setResultErr(w.attempt_result_missing);
+      return;
+    }
     void post(
       "attempts",
       { outcome: result, expected_version: version, ...(note.trim() ? { note: note.trim() } : {}) },
-      w.contact_saved,
+      w.contact_saved.replace("{n}", String(attempts + 1)),
     );
   }
 
@@ -150,43 +158,55 @@ export function ReferralWork({ referralId, version, reasons, text }: Props) {
 
   return (
     <Flex vertical gap={16}>
-      <Card size="small" title={<h2 style={heading}>{w.contact_title}</h2>}>
-        <Form layout="vertical" requiredMark={false} component="div">
+      <Card
+        size="small"
+        title={<h2 style={heading}>{w.contact_title}</h2>}
+        extra={<span style={{ ...TIPO.bodyS, color: TINTA.secundario }}>{w.attempt_count.replace("{n}", String(attempts))}</span>}
+      >
+        <Form layout="vertical" requiredMark={false} onFinish={saveAttempt} noValidate>
+          <Form.Item label={w.attempt_result} validateStatus={resultErr ? "error" : undefined} help={resultErr ?? undefined}>
+            {/* Los dos resultados valen lo mismo: mismo peso visual, ninguno es "el correcto". */}
+            <Flex gap={8}>
+              {(
+                [
+                  ["contactado", Check, w.contacted],
+                  ["sin_contacto", PhoneOff, w.no_contact],
+                ] as const
+              ).map(([value, icon, label]) => (
+                <Button
+                  key={value}
+                  size="large"
+                  icon={<Ico de={icon} />}
+                  type={result === value ? "primary" : "default"}
+                  ghost={result === value}
+                  aria-pressed={result === value}
+                  style={{ ...AREA_TACTIL, flex: "1 1 0" }}
+                  disabled={busy}
+                  onClick={() => {
+                    setResult(value);
+                    setResultErr(null);
+                  }}
+                >
+                  {label}
+                </Button>
+              ))}
+            </Flex>
+          </Form.Item>
           <Form.Item label={w.note_label} htmlFor={`${uid}-note`} extra={w.note_hint}>
-            <Input
+            <Input.TextArea
               id={`${uid}-note`}
-              size="large"
               value={note}
               maxLength={500}
+              autoSize={{ minRows: 2, maxRows: 5 }}
+              placeholder={w.note_placeholder}
               onChange={(e) => setNote(e.target.value)}
               disabled={busy}
-              autoComplete="off"
             />
           </Form.Item>
+          <Button type="primary" htmlType="submit" size="large" block loading={busy} style={AREA_TACTIL}>
+            {busy ? w.saving : w.save_attempt}
+          </Button>
         </Form>
-        {/* Los dos resultados valen lo mismo: mismo peso visual, ninguno es "el correcto". */}
-        <Flex gap={8}>
-          <Button
-            size="large"
-            icon={<Ico de={Check} />}
-            style={{ ...AREA_TACTIL, flex: "1 1 0" }}
-            disabled={busy && pending !== "contactado"}
-            loading={busy && pending === "contactado"}
-            onClick={() => attempt("contactado")}
-          >
-            {busy && pending === "contactado" ? w.saving : w.contacted}
-          </Button>
-          <Button
-            size="large"
-            icon={<Ico de={PhoneOff} />}
-            style={{ ...AREA_TACTIL, flex: "1 1 0" }}
-            disabled={busy && pending !== "sin_contacto"}
-            loading={busy && pending === "sin_contacto"}
-            onClick={() => attempt("sin_contacto")}
-          >
-            {busy && pending === "sin_contacto" ? w.saving : w.no_contact}
-          </Button>
-        </Flex>
       </Card>
 
       <Card size="small" title={<h2 style={heading}>{w.close_title}</h2>}>

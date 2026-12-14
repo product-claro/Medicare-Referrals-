@@ -600,10 +600,10 @@
       "contact_title": "Log a call attempt",
       "contacted": "Contacted",
       "no_contact": "No contact",
-      "note_label": "Note (optional)",
+      "note_label": "Attempt note (optional)",
       "note_hint": "Do not write the Medicare number.",
       "saving": "Saving...",
-      "contact_saved": "Attempt logged.",
+      "contact_saved": "Attempt {n} saved. You can see it in the activity history.",
       "close_title": "Close referral",
       "outcome_enrolled": "Enrolled",
       "outcome_not_enrolled": "Not enrolled",
@@ -625,7 +625,12 @@
       "confirm_enrolled_title": "Close this referral as Enrolled?",
       "confirm_not_enrolled_title": "Close this referral as Not enrolled?",
       "confirm_ok": "Yes, close referral",
-      "confirm_back": "Review"
+      "confirm_back": "Review",
+      "attempt_result": "Call result",
+      "note_placeholder": "E.g.: no answer, left a voicemail",
+      "save_attempt": "Save attempt",
+      "attempt_count": "Saved attempts: {n}",
+      "attempt_result_missing": "Choose the call result."
     },
     "stats": {
       "title": "My stats",

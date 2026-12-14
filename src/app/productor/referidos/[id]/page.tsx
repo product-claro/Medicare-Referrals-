@@ -125,6 +125,7 @@ export default async function ProductorReferidoDetalle(props: { params: Promise<
           key={`${r.id}-${r.version}`}
           referralId={r.id}
           version={r.version}
+          attempts={r.contact_attempts}
           reasons={reasons}
           text={{ w: d.producer.work, errors: d.errors }}
         />
