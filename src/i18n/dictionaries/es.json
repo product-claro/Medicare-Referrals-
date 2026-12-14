@@ -555,7 +555,7 @@
     "nav": {
       "menu_label": "Navegación",
       "referrals": "Mis referidos",
-      "notices": "Avisos",
+      "notices": "Bandeja de entrada",
       "stats": "Mis estadísticas"
     },
     "list": {
@@ -676,13 +676,27 @@
     }
   },
   "notifications": {
-    "title": "Avisos",
+    "title": "Bandeja de entrada",
     "empty": "No tienes avisos.",
     "unread_label": "Avisos sin leer",
     "new": "Nuevo",
     "open_referral": "Abrir referido",
     "load_error": "No se pudieron cargar los avisos.",
     "referral_assigned": "Nuevo referido R-{ref_number} de {clinic_name}: {patient_short_name}",
-    "referral_unassigned": "El referido R-{ref_number} fue reasignado a otro productor."
+    "referral_unassigned": "El referido R-{ref_number} fue reasignado a otro productor.",
+    "subtitle": "Aquí te llega cada referido que te asignan. Ábrelo para empezar a trabajarlo; al abrirlo queda como leído.",
+    "tab_unread": "Sin leer ({n})",
+    "tab_all": "Todos ({n})",
+    "mark_all": "Marcar todo como leído",
+    "empty_unread": "Estás al día: no tienes avisos sin leer.",
+    "assigned_title": "Nuevo referido asignado",
+    "unassigned_title": "Referido reasignado a otro productor",
+    "unassigned_body": "R-{ref_number} ya no está en tu lista.",
+    "assigned_body": "{patient_short_name} · {clinic_name} · R-{ref_number}",
+    "now_status": "Ahora:",
+    "attempts": "{n} intentos",
+    "open": "Abrir",
+    "unread_sr": "Sin leer",
+    "read_all_ok": "Todos los avisos quedaron como leídos."
   }
 }

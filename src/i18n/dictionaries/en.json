@@ -555,7 +555,7 @@
     "nav": {
       "menu_label": "Navigation",
       "referrals": "My referrals",
-      "notices": "Notices",
+      "notices": "Inbox",
       "stats": "My stats"
     },
     "list": {
@@ -676,13 +676,27 @@
     }
   },
   "notifications": {
-    "title": "Notices",
+    "title": "Inbox",
     "empty": "You have no notices.",
     "unread_label": "Unread notices",
     "new": "New",
     "open_referral": "Open referral",
     "load_error": "Could not load notices.",
     "referral_assigned": "New referral R-{ref_number} from {clinic_name}: {patient_short_name}",
-    "referral_unassigned": "Referral R-{ref_number} was reassigned to another producer."
+    "referral_unassigned": "Referral R-{ref_number} was reassigned to another producer.",
+    "subtitle": "Every referral assigned to you arrives here. Open it to start working on it; opening it marks it as read.",
+    "tab_unread": "Unread ({n})",
+    "tab_all": "All ({n})",
+    "mark_all": "Mark all as read",
+    "empty_unread": "You're all caught up: no unread notices.",
+    "assigned_title": "New referral assigned",
+    "unassigned_title": "Referral reassigned to another producer",
+    "unassigned_body": "R-{ref_number} is no longer in your list.",
+    "assigned_body": "{patient_short_name} · {clinic_name} · R-{ref_number}",
+    "now_status": "Now:",
+    "attempts": "{n} attempts",
+    "open": "Open",
+    "unread_sr": "Unread",
+    "read_all_ok": "All notices are marked as read."
   }
 }

@@ -65,3 +65,27 @@ export async function markAllRead(s: AuthSession) {
     data: { readAt: new Date() },
   });
 }
+
+// Bandeja de entrada del productor: cada aviso con el estado ACTUAL de su referido, si sigue siendo suyo.
+// Un referido que ya se reasigno a otro no se consulta (no es de su alcance): solo queda el aviso.
+export async function listInbox(s: AuthSession, limit = 200) {
+  const { items } = await listNotifications(s, limit);
+  const ids = [...new Set(items.map((i) => i.referral_id).filter((x): x is string => Boolean(x)))];
+  const mine =
+    ids.length && s.producerId
+      ? await prisma.referral.findMany({
+          where: { id: { in: ids }, producerId: s.producerId },
+          select: { id: true, status: true, contactAttempts: true },
+        })
+      : [];
+  const byId = new Map(mine.map((r) => [r.id, r]));
+  return items.map((i) => {
+    const r = i.referral_id ? byId.get(i.referral_id) : undefined;
+    return { ...i, referral: r ? { status: r.status, attempts: r.contactAttempts } : null };
+  });
+}
+
+export async function markAllReadApi(s: AuthSession) {
+  await markAllRead(s);
+  return { ok: true };
+}
